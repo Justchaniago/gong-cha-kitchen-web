@@ -93,11 +93,11 @@ async function checkServerStatus(){
     if(!data?.totals)throw Error();
     tile.dataset.state='live';
     document.querySelector('#status-label').textContent='Live';
-    document.querySelector('#status-detail').textContent='n8n Oracle dapat dihubungi'+(outboxSize()?`・同期待ち ${outboxSize()}件`:'');
+    document.querySelector('#status-detail').textContent='n8n Oracle dapat dihubungi'+(outboxSize()?` · antri sync ${outboxSize()}`:'');
   }catch{
     tile.dataset.state='offline';
     document.querySelector('#status-label').textContent='Lokal';
-    document.querySelector('#status-detail').textContent='Server未接続 · ローカル保存のみ'+(outboxSize()?`・同期待ち ${outboxSize()}件`:'');
+    document.querySelector('#status-detail').textContent='Server tidak terjangkau · tersimpan lokal'+(outboxSize()?` · antri sync ${outboxSize()}`:'');
   }finally{
     clearTimeout(timeout);checking=false;
   }

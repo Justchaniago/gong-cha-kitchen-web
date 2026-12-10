@@ -174,8 +174,8 @@ dialog.querySelector(".save").onclick = () => {
   if (!(value>0)) return;
   if (value > activeSku.maxQty && !pendingOversize) {
     pendingOversize = true;
-    dialog.querySelector(".save").textContent = "超過確認: 追加する";
-    dialog.querySelector(".pad-error").textContent = `通常バッチ上限 ${format(activeSku.maxQty)} ${unit(activeSku)} を超えています`;
+    dialog.querySelector(".save").textContent = "Konfirmasi: tetap tambahkan";
+    dialog.querySelector(".pad-error").textContent = `Melebihi batas batch normal ${format(activeSku.maxQty)} ${unit(activeSku)} — klik lagi untuk konfirmasi`;
     return;
   }
   pendingOversize = false;

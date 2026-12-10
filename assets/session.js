@@ -29,9 +29,14 @@ function gcRequireSession() {
   }
   return s;
 }
+// WebView (Capacitor) / LAN preview pakai absolute URL; di domain pakai path relatif.
+const AUTH_URL = (typeof N8N_API !== "undefined")
+  ? `${N8N_API}/prod-waste-auth`
+  : "https://kitchen.gongcha-id.app/webhook/prod-waste-auth";
+
 // Login: server memvalidasi PIN per outlet dan menerbitkan token.
 async function gcLogin(outlet, pin) {
-  const res = await fetch("/webhook/prod-waste-auth", {
+  const res = await fetch(AUTH_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ outlet, pin })

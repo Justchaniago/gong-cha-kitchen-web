@@ -1,7 +1,10 @@
 // Klien sinkronisasi n8n dengan outbox queue tahan-gagal.
 // Endpoint relatif ke origin yang sama — API key diinjeksikan oleh reverse proxy
 // (header X-API-Key di server), sehingga tidak ada kredensial di bundle ini.
-const N8N_API = "/webhook";
+// WebView (Capacitor) / LAN preview pakai absolute URL; saat diserve dari domain pakai path relatif.
+const N8N_API = (location.hostname === "kitchen.gongcha-id.app")
+  ? "/webhook"
+  : "https://kitchen.gongcha-id.app/webhook";
 const OUTBOX_KEY = "gc-outbox-v1";
 
 function outboxLoad() {
