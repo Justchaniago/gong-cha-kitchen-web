@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -169,6 +169,28 @@ button.ranking:active{transform:scale(.98)}
 .bento-scroll{flex:1;min-height:0;display:flex;overflow:hidden;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 .bento{flex:1;min-height:0;grid-template-rows:minmax(44px,auto) minmax(130px,1fr) repeat(2,minmax(44px,auto)) auto}
 .bento>.go,.bento>.ranking,.bento>.recap-tile{min-height:0;height:auto;aspect-ratio:auto}
+.refresh,.logout{height:34px;min-height:34px;margin:0}
+.bento{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.bento>.recap-tile{grid-column:1;grid-row:2;min-height:0}
+.leaderboard{grid-column:2;grid-row:2;align-self:start;max-height:100%;overflow:auto;background:#f0e8d6}
+.leaderboard h2{margin-bottom:10px}
+.leaderboard .seg-switch{display:flex;margin-bottom:10px}
+.leaderboard .seg-switch button{flex:1;padding:7px 6px;min-width:0}
+.leaderboard [data-leader="production"][aria-selected="true"]{background:#dff0e2;color:#214a32}
+.leaderboard [data-leader="waste"][aria-selected="true"]{background:#f6deda;color:#7a2b22}
+.leaderboard ol{list-style:none;padding:0;margin:0}
+.leaderboard ol[hidden]{display:none}
+.leaderboard li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;padding:10px 0;border-top:1px solid #30372f12}
+.leaderboard .rank-name{overflow-wrap:anywhere}
+.leaderboard .rank-qty{grid-column:1/-1;font-size:11px}
+.leaderboard .over-threshold{color:#a64030}
+.leaderboard .empty{font-size:12px}
+.recap-head{align-items:flex-start}
+.recap-list{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.recap-item{grid-template-columns:minmax(0,1fr);padding:10px}
+.recap-val{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.recap-tile,.leaderboard{padding:12px}
+@media(max-width:480px){.recap-list{grid-template-columns:minmax(0,1fr)}.bento{gap:8px}.recap-tile,.leaderboard{padding:10px}.tile h2{font-size:13px}.seg-switch button{padding:7px 6px}.dashboard-top{grid-template-columns:minmax(0,1fr) auto}.refresh,.logout{padding:0 8px}}
 </style>
 <script src="assets/session.js" defer></script>
 <script src="assets/sku-catalogue.js" defer></script>
@@ -183,41 +205,47 @@ button.ranking:active{transform:scale(.98)}
 <div class="dashboard-top">
 <p class="greeting"></p>
 <div class="top-actions">
-<button type="button" class="refresh" aria-label="Muat ulang data dari server" title="Muat ulang data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span>Refresh</span></button>
-<button type="button" class="logout" aria-label="Keluar dari outlet" title="Keluar dari outlet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M8 12h13"/></svg><span>Exit</span></button>
+<button type="button" class="refresh" aria-label="Refresh server data" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span>Refresh</span></button>
+<button type="button" class="logout" aria-label="Exit outlet" title="Exit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M8 12h13"/></svg><span>Exit</span></button>
 </div>
 </div>
-<div class="date-window"><div class="dates" role="group" aria-label="Tanggal laporan"></div><button class="jump" hidden>Today →</button></div>
+<div class="date-window"><div class="dates" role="group" aria-label="Report date"></div><button class="jump" hidden>Today →</button></div>
 <h1>Dashboard</h1>
 </header>
-<section class="sheet" aria-label="Ringkasan outlet">
+<section class="sheet" aria-label="Outlet summary">
 <div class="bento-scroll"><div class="bento">
 <a class="tile go" href="production.html" data-page="production">Production <span class="go-mark" aria-hidden="true">+</span></a>
 <a class="tile go waste" href="waste.html" data-page="waste">Waste <span class="go-mark trash" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg></span></a>
-<section class="tile recap-tile" aria-label="Rekap Akumulasi SKU">
+<section class="tile recap-tile" aria-label="SKU Summary">
   <div class="recap-head">
-    <h2>Rekap Akumulasi SKU</h2>
-    <div class="seg-switch" role="tablist" aria-label="Mode rekap">
-      <button type="button" role="tab" data-tab="production" aria-selected="true">Produksi</button>
-      <button type="button" role="tab" data-tab="waste" aria-selected="false">Sisa / Waste</button>
+    <h2>SKU Summary</h2>
+    <div class="seg-switch" role="tablist" aria-label="Summary mode">
+      <button type="button" role="tab" data-tab="production" aria-selected="true">Production</button>
+      <button type="button" role="tab" data-tab="waste" aria-selected="false">Waste</button>
     </div>
   </div>
   <div class="recap-list" id="recap-list" aria-live="polite"></div>
 </section>
-<button type="button" class="tile ranking" data-ranking="production" aria-haspopup="dialog"><strong>Top 3 Production</strong><span>Lihat detail ›</span></button>
-<button type="button" class="tile ranking waste" data-ranking="waste" aria-haspopup="dialog"><strong>Top 3 Waste</strong><span>Lihat detail ›</span></button>
-<section class="tile status" id="server-status" data-state="checking"><div><h2>Status server</h2><p id="status-detail">Menghubungi n8n di Oracle VM…</p></div><div class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking</span></div></section>
+<section class="tile leaderboard" aria-label="Top 3 Leaderboard">
+<h2>Top 3 Leaderboard</h2>
+<div class="seg-switch" role="tablist" aria-label="Leaderboard mode">
+<button type="button" role="tab" data-leader="production" data-tab-color="production" aria-selected="true">Prod</button>
+<button type="button" role="tab" data-leader="waste" data-tab-color="waste" aria-selected="false">Waste</button>
+</div>
+<ol id="production-top"></ol><ol id="waste-top" hidden></ol>
+</section>
+<section class="tile status" id="server-status" data-state="checking"><div><h2>Server Status</h2><p id="status-detail">Connecting…</p></div><div class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking</span></div></section>
 </div></div>
 </section>
 </main>
 <dialog class="logout-dialog" aria-labelledby="logout-title" aria-describedby="logout-description">
-<h2 id="logout-title">Keluar dari outlet?</h2>
-<p id="logout-description">Kamu akan kembali ke halaman login. Catatan produksi dan waste yang tersimpan di browser ini tetap tersedia.</p>
-<div class="logout-actions"><button class="cancel-logout" autofocus>Batal</button><button class="confirm-logout">Keluar</button></div>
+<h2 id="logout-title">Exit this outlet?</h2>
+<p id="logout-description">You will return to login. Production and waste records saved on this device will remain available.</p>
+<div class="logout-actions"><button class="cancel-logout" autofocus>Cancel</button><button class="confirm-logout">Exit</button></div>
 </dialog>
 <dialog class="ranking-dialog" aria-labelledby="ranking-title">
-<div class="ranking-dialog-head"><h2 id="ranking-title">Top 3</h2><button type="button" class="ranking-close" aria-label="Tutup detail">×</button></div>
-<div class="ranking-body"><ol id="production-top"></ol><ol id="waste-top"></ol></div>
+<div class="ranking-dialog-head"><h2 id="ranking-title">Top 3</h2><button type="button" class="ranking-close" aria-label="Close details">×</button></div>
+<div class="ranking-body"></div>
 </dialog>
 </body>
 </html>
