@@ -37,10 +37,10 @@ body{font-family:"Helvetica Neue","Avenir Next",Arial,sans-serif;-webkit-font-sm
 @keyframes pageEnter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 main{transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .18s ease}
 body.leaving main{opacity:0;transform:translateY(6px) scale(.985)}
-main{display:flex;flex-direction:column;max-width:580px;margin:auto;height:100dvh;padding:28px 20px 0;overflow:hidden}
+main{display:flex;flex-direction:column;max-width:580px;margin:auto;height:100dvh;padding:max(14px,calc(env(safe-area-inset-top,0px) + 6px)) 20px 0;overflow:hidden}
 .poster{min-height:0;background:transparent;color:var(--ink);padding:0;display:flex;align-items:center;gap:0;overflow:visible}
 .poster:before,.poster-title,.art,.caption{display:none}
-.brand{font:600 16px/1.2 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.035em;gap:9px;margin:8px 0 26px}
+.brand{font:600 16px/1.2 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.035em;gap:9px;margin:4px 0 20px}
 .brand small{font:400 12px/1.2 "Helvetica Neue",Arial,sans-serif;letter-spacing:0;border-color:#9baf9e;padding-left:9px}
 .login-title{font:700 40px/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.045em;margin:0 0 28px;text-align:center}
 .desk{background:#fff;border:1.5px solid #a3afa5;border-bottom:0;border-radius:40px 40px 0 0;padding:28px 26px 32px;display:block;flex:1}
@@ -73,13 +73,13 @@ label{font-size:12px;font-weight:600;margin:0 0 9px}
 .hint b{font-weight:600;color:#687262}
 #err{font-size:12px;line-height:1.5;margin-top:14px;color:#a44843}
 button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
-@media(min-width:700px){main{padding-top:36px}.desk{padding:32px 40px 36px}.login-title{font-size:46px}.pad button{min-height:62px}}
-@media(max-width:360px){main{padding:18px 12px 0}.desk{padding:24px 20px}.login-title{font-size:36px}.pad{gap:8px}.pad button{min-height:50px}}
+@media(min-width:700px){main{padding-top:max(20px,calc(env(safe-area-inset-top,0px) + 8px))}.desk{padding:32px 40px 36px}.login-title{font-size:46px}.pad button{min-height:62px}}
+@media(max-width:360px){main{padding:10px 12px 0}.desk{padding:24px 20px}.login-title{font-size:36px}.pad{gap:8px}.pad button{min-height:50px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .poster,.login-title{flex:none}
 @media(max-height:790px){
-  main{padding-top:16px}
-  .brand{margin:4px 0 14px}
+  main{padding-top:max(8px,calc(env(safe-area-inset-top,0px) + 4px))}
+  .brand{margin:2px 0 10px}
   .login-title{font-size:32px;margin-bottom:16px}
   .desk{padding:20px 22px 24px}
   .desk p:first-of-type{margin:6px 0 14px}
