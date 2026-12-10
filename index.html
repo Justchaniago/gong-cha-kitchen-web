@@ -116,39 +116,6 @@ button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
  .login-feedback{height:32px;margin-top:6px}
 }
 .login-feedback+.enter{margin-top:6px}
-/* Allocate the available height instead of stacking fixed-height controls. */
-main{padding-top:max(8px,env(safe-area-inset-top));height:100dvh}
-.brand{margin:4px 0 10px}
-.login-title{font-size:clamp(24px,4.5dvh,40px);margin-bottom:12px}
-.desk{display:flex;padding:clamp(10px,2dvh,24px) 22px max(10px,env(safe-area-inset-bottom));overflow:auto}
-.desk form{display:flex;flex-direction:column;min-height:0;margin:0;width:100%}
-.desk h1{flex:none}
-.desk p:first-of-type{margin:6px 0 12px;line-height:1.4}
-.picker,.pinhead,.login-feedback,.enter{flex:none}
-.trigger,.opt{min-height:44px}
-.pinhead{margin:12px 0 8px}
-.pad{flex:1;min-height:120px;grid-template-rows:repeat(4,minmax(0,1fr));gap:clamp(4px,1dvh,10px)}
-.pad button{height:auto;min-height:0;padding:0;max-height:62px}
-.login-feedback{height:30px;margin-top:4px}
-.enter{height:44px;min-height:44px;margin-bottom:0}
-@media(max-height:600px){
- .brand{margin:0 0 6px}
- .login-title{font-size:24px;margin-bottom:8px}
- .desk{padding-top:10px}
- .desk h1{font-size:18px}
- .desk p:first-of-type{font-size:12px;margin:4px 0 8px}
- .pinhead{margin:8px 0 6px}
-}
-@media(max-height:450px) and (min-width:600px){
- main{max-width:900px;padding:8px 16px}
- .poster,.login-title{display:none}
- .desk{border-radius:24px;border-bottom:1.5px solid #a3afa5;padding:12px 20px}
- .desk form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto auto;column-gap:24px}
- .desk h1,.desk form>p,.desk form>label,.picker,.pinhead{grid-column:1}
- .pad{grid-column:2;grid-row:1/5;min-height:0}
- .login-feedback{grid-column:2;grid-row:5}
- .enter{grid-column:2;grid-row:6}
-}
 </style>
 <main>
   <header class="poster">
