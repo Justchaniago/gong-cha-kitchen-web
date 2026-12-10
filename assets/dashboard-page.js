@@ -15,12 +15,6 @@ document.querySelector(".confirm-logout").onclick = () => {
   document.body.classList.add("leaving");setTimeout(()=>location.replace("login-studio.html"),matchMedia("(prefers-reduced-motion:reduce)").matches?0:220);
 };
 const rankingDialog = document.querySelector(".ranking-dialog");
-document.querySelectorAll("[data-leader]").forEach(button => {
-  button.onclick = () => {
-    document.querySelectorAll("[data-leader]").forEach(tab => tab.setAttribute("aria-selected", String(tab === button)));
-    for (const mode of ["production", "waste"]) document.getElementById(`${mode}-top`).hidden = mode !== button.dataset.leader;
-  };
-});
 document.querySelectorAll("[data-ranking]").forEach(btn => btn.onclick = () => {
   const mode = btn.dataset.ranking;
   document.getElementById("ranking-title").textContent = btn.querySelector("strong").textContent;
@@ -70,7 +64,7 @@ const hour=now.getHours();
 const greeting = document.querySelector(".greeting");
 const salutation = document.createElement("span");
 salutation.className = "salutation";
-salutation.textContent = hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
+salutation.textContent = hour<11?"Selamat pagi":hour<15?"Selamat siang":hour<18?"Selamat sore":"Selamat malam";
 const outletLabel = document.createElement("span");
 outletLabel.className = "outlet-name";
 outletLabel.textContent = outletName.replace(/^Gong\s+Cha\s*/i,"").trim();
@@ -78,7 +72,7 @@ greeting.replaceChildren(salutation,outletLabel);
 const dates=document.querySelector(".dates");
 const skus = skuCatalogue;
 const colors=["#749b84","#b1c79e","#d5b76f","#a698bb","#87b6c6","#d69387","#8aa071","#ca856f","#78a88f","#b9a24f"];
-const format=n=>new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(n);
+const format=n=>new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(n);
 const weight=(qty,convert)=>qty*convert;
 let recapMode = "production";
 refresh();
@@ -89,9 +83,9 @@ document.querySelectorAll(".seg-switch [data-tab]").forEach(btn => btn.onclick =
 });
 
 function skuCategory(s, unit) {
-  if (unit === "ML") return "Tea";
+  if (unit === "ML") return "Teh";
   if (unit === "PCS") return "Packaging";
-  return /TEA|COFFEE|MELON|HONEY|LYCHEE/i.test(s.name) ? "Tea" : "Topping";
+  return /TEA|COFFEE|MELON|HONEY|LYCHEE/i.test(s.name) ? "Teh" : "Topping";
 }
 
 function refresh(){
@@ -123,20 +117,20 @@ function refresh(){
       li.innerHTML=`<span class="rank-number">${i+1}</span><span class="rank-name">${s.name}</span><span class="rank-qty">${format(s.qty)} ${s.unit} · ${pct}%</span><span class="rank-bar"><i style="width:${barPct}%"></i></span>`;
       list.appendChild(li);
     });
-    if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="No data recorded";list.appendChild(empty)}
+    if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="Belum ada catatan";list.appendChild(empty)}
   }
   const recapBox=document.getElementById("recap-list");
   if(recapBox){
     recapBox.replaceChildren();
     const activeRows=recapData[recapMode]||[];
     if(!activeRows.length){
-      const empty=document.createElement("p");empty.className="recap-empty";empty.textContent="No data recorded";recapBox.appendChild(empty);
+      const empty=document.createElement("p");empty.className="recap-empty";empty.textContent="Belum ada data tercatat";recapBox.appendChild(empty);
     }else{
       activeRows.forEach(s=>{
         const card=document.createElement("div");
         card.className="recap-item"+(recapMode==="waste"&&s.qty>s.maxQty?" over-threshold":"");
         const uomLabel=s.unit==="ML"?"ml":s.unit==="GR"?"g":s.unit==="KG"?"kg":s.unit.toLowerCase();
-        card.innerHTML=`<div class="recap-left"><span class="recap-name">${s.name}</span><div class="recap-meta"><span class="recap-cat">${s.category}</span><span>${s.batches} ${s.batches===1?"batch":"batches"} logged</span></div></div><div class="recap-val">${format(s.qty)} ${uomLabel}</div>`;
+        card.innerHTML=`<div class="recap-left"><span class="recap-name">${s.name}</span><div class="recap-meta"><span class="recap-cat">${s.category}</span><span>${s.batches} batch tercatat</span></div></div><div class="recap-val">${format(s.qty)} ${uomLabel}</div>`;
         recapBox.appendChild(card);
       });
     }
@@ -156,12 +150,12 @@ async function checkServerStatus(){
     const data=await r.json();
     if(!data?.totals)throw Error();
     tile.dataset.state='live';
-    document.querySelector('#status-label').textContent='Live Server';
-    document.querySelector('#status-detail').textContent='Connected'+(outboxSize()?` · Pending Sync: ${outboxSize()}`:'');
+    document.querySelector('#status-label').textContent='Live';
+    document.querySelector('#status-detail').textContent='n8n Oracle dapat dihubungi'+(outboxSize()?` · antri sync ${outboxSize()}`:'');
   }catch{
     tile.dataset.state='offline';
-    document.querySelector('#status-label').textContent='Local Mode';
-    document.querySelector('#status-detail').textContent='Offline · saved locally'+(outboxSize()?` · Pending Sync: ${outboxSize()}`:'');
+    document.querySelector('#status-label').textContent='Lokal';
+    document.querySelector('#status-detail').textContent='Server tidak terjangkau · tersimpan lokal'+(outboxSize()?` · antri sync ${outboxSize()}`:'');
   }finally{
     clearTimeout(timeout);checking=false;
   }
@@ -182,8 +176,8 @@ for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
   const value=iso(d),button=document.createElement("button");
   button.dataset.date=value;
   button.className=value===today?"today":"";
-  button.innerHTML=value===today?`<b>Today</b><small>${d.toLocaleDateString("en-US",{day:"numeric",month:"short"})}</small>`:`<b>${d.getDate()}</b><small>${d.toLocaleDateString("en-US",{weekday:"short"})}</small>`;
-  button.setAttribute("aria-label",d.toLocaleDateString("en-US",{dateStyle:"full"}));
+  button.innerHTML=value===today?`<b>Today</b><small>${d.toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</small>`:`<b>${d.getDate()}</b><small>${d.toLocaleDateString("id-ID",{weekday:"short"})}</small>`;
+  button.setAttribute("aria-label",d.toLocaleDateString("id-ID",{dateStyle:"full"}));
   button.onclick=()=>selectDate(value);
   dates.appendChild(button);
 }
