@@ -164,3 +164,5 @@ body{font-family:"Helvetica Neue","Avenir Next",Arial,sans-serif;-webkit-font-sm
 body[data-report]{touch-action:pan-x pan-y}
 body[data-report] .results{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 .result[hidden]{display:none}
+.sync-note{flex:none;border:0;border-radius:8px;margin:10px 4px 0;padding:8px 10px;background:#fff1dd;color:#704519;font:600 11px/1.4 "Helvetica Neue",Arial,sans-serif;text-align:left;cursor:pointer}
+.sync-note[hidden]{display:none}

@@ -28,20 +28,18 @@ function rankingClose(){
 }
 rankingDialog.addEventListener("cancel",e=>{e.preventDefault();rankingClose()});
 rankingDialog.querySelector(".ranking-close").onclick = rankingClose;
-function mergeServerState(data){
+function mergeServerState(data, requestDate=picked){
   let merged=false;
   for(const mode of ["production","waste"]){
     const type=mode==="production"?"produksi":"waste";
-    const key=`gc-report-v1:${outlet}:${mode}:${picked}`;
+    const key=`gc-report-v1:${outlet}:${mode}:${requestDate}`;
     let ledger={};try{ledger=JSON.parse(localStorage.getItem(key))||{}}catch{}
-    const totals=data?.totals?.[type]||{};
-    const logs=(data?.logs||[]).filter(l=>l.type===type);
     let changed=false;
     skus.forEach(s=>{
-      const srv=Number(totals[s.name]);
-      if(srv>0&&(!ledger[s.id]||ledger[s.id].total!==srv)){
-        const skuLogs=logs.filter(l=>l.sku===s.name).map(l=>({qty:l.qty,timestamp:l.timestamp?l.timestamp.replace(" ","T")+"+07:00":new Date().toISOString()}));
-        ledger[s.id]={total:srv,last:skuLogs[0]?.timestamp||new Date().toISOString(),entries:skuLogs.length?skuLogs:[{qty:srv,timestamp:new Date().toISOString()}]};
+      if(skuPending(outlet,requestDate,type,s.name))return;
+      const entry=serverLedgerEntry(data,type,s);
+      if(JSON.stringify(ledger[s.id] || {total:0,entries:[],last:null})!==JSON.stringify(entry)){
+        ledger[s.id]=entry;
         changed=true;
       }
     });
@@ -53,10 +51,9 @@ async function refreshFromServer(){
   const btn=document.querySelector(".refresh");btn.disabled=true;
   btn.classList.remove("spinning");void btn.offsetWidth;btn.classList.add("spinning");
   try{
-    const data=await n8nGetState(outlet,picked);
-    mergeServerState(data);
+    await checkServerStatus();
   }catch{}
-  btn.disabled=false;refresh();checkServerStatus();
+  btn.disabled=false;refresh();
 }
 document.querySelector(".refresh").onclick=refreshFromServer;
 const now = new Date();
@@ -104,7 +101,8 @@ function refresh(){
         unit,
         category:skuCategory(s, unit),
         qty:Number(entry?.total)||0,
-        batches:Array.isArray(entry?.entries)?entry.entries.length:(Number(entry?.total)>0?1:0),
+        batches:entry?.entries?.filter(e=>!e.legacy).length || 0,
+        legacy:entry?.entries?.some(e=>e.legacy) || false,
         maxQty:s.maxQty,
         convert:s.convert
       };
@@ -134,7 +132,8 @@ function refresh(){
         const card=document.createElement("div");
         card.className="recap-item"+(recapMode==="waste"&&s.qty>s.maxQty?" over-threshold":"");
         const uomLabel=s.unit==="ML"?"ml":s.unit==="GR"?"g":s.unit==="KG"?"kg":s.unit.toLowerCase();
-        card.innerHTML=`<div class="recap-left"><span class="recap-name">${s.name}</span><div class="recap-meta"><span class="recap-cat">${s.category}</span><span>${s.batches} ${s.batches===1?'batch':'batches'} logged</span></div></div><div class="recap-val">${format(s.qty)} ${uomLabel}</div>`;
+        const batchLabel=s.batches?`${s.batches} ${s.batches===1?'batch':'batches'} logged${s.legacy?' + earlier total':''}`:'Earlier total';
+        card.innerHTML=`<div class="recap-left"><span class="recap-name">${s.name}</span><div class="recap-meta"><span class="recap-cat">${s.category}</span><span>${batchLabel}</span></div></div><div class="recap-val">${format(s.qty)} ${uomLabel}</div>`;
         recapBox.appendChild(card);
       });
     }
@@ -145,24 +144,24 @@ let checking=false;
 async function checkServerStatus(){
   if(checking||document.hidden)return;
   checking=true;
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),4000);
+  const requestDate=picked;
+  const generation=syncGeneration;
   const tile=document.querySelector('#server-status');
   try{
-    const r=await fetch(`${N8N_API}/prod-waste-state?outlet=${encodeURIComponent(outlet)}&date=${picked}&session=${encodeURIComponent(session?.token||"")}`,{signal:controller.signal,cache:'no-store'});
-    if(!r.ok)throw Error();
-    const data=await r.json();
+    const data=await n8nGetState(outlet,requestDate);
+    if(requestDate!==picked||generation!==syncGeneration)return;
     if(!data?.totals)throw Error();
     if(mergeServerState(data))refresh();
     tile.dataset.state='live';
     document.querySelector('#status-label').textContent='Live Server';
-    document.querySelector('#status-detail').textContent='Connected'+(outboxSize()?` · Pending Sync: ${outboxSize()}`:'');
+    document.querySelector('#status-detail').textContent='Connected'+(outboxSize()?` · ${outboxStatus()} · Tap to review`:'');
   }catch{
     tile.dataset.state='offline';
     document.querySelector('#status-label').textContent='Local Mode';
-    document.querySelector('#status-detail').textContent='Offline · saved locally'+(outboxSize()?` · Pending Sync: ${outboxSize()}`:'');
+    document.querySelector('#status-detail').textContent='Offline · saved locally'+(outboxSize()?` · ${outboxStatus()}`:'');
   }finally{
-    clearTimeout(timeout);checking=false;
+    checking=false;
+    if(requestDate!==picked)checkServerStatus();
   }
 }
 function selectDate(value,smooth=true){
@@ -205,5 +204,22 @@ window.addEventListener("pageshow",()=>{document.body.classList.remove("leaving"
 window.addEventListener("storage",refresh);
 window.addEventListener("resize",()=>selectDate(picked,false));
 requestAnimationFrame(()=>selectDate(picked,false));
-setInterval(checkServerStatus,30000);
+setInterval(checkServerStatus,15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkServerStatus()});
+const syncTile=document.querySelector("#server-status");
+syncTile.setAttribute("role","button");
+syncTile.setAttribute("tabindex","0");
+syncTile.setAttribute("aria-label","Review pending synchronization");
+syncTile.addEventListener("click",async()=>{
+  try{await reviewPendingSync();await checkServerStatus()}
+  catch{alert("Cannot reach the server. Pending entries are still saved on this device.")}
+});
+syncTile.addEventListener("keydown",event=>{
+  if(event.key==="Enter"||event.key===" "){event.preventDefault();syncTile.click()}
+});
+window.addEventListener("gc-outbox",()=>{
+  document.querySelector("#status-detail").textContent=outboxSize()?`${outboxStatus()} · Tap to review`:"Connected";
+  if(!outboxSize())checkServerStatus();
+});
+window.addEventListener("online",checkServerStatus);
+outboxFlush();

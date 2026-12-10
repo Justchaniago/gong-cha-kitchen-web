@@ -77,6 +77,7 @@ function render() {
         const time = document.createElement("time");
         time.dateTime = item.timestamp;
         time.textContent = new Date(item.timestamp).toLocaleString("en-US",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+        if(item.legacy)time.textContent="Earlier total";
         const actions = document.createElement("div");
         actions.className = "entry-actions";
         const edit = document.createElement("button");
@@ -125,6 +126,7 @@ dialog.setAttribute("aria-labelledby","pad-title");
 document.body.appendChild(dialog);
 let activeSku, digits = "", editIndex = null, pendingOversize = false;
 function dialogClose(d){
+  if(savingEntry)return;
   const done=()=>{d.classList.remove("closing");d.close();if(d===dialog||d===deleteDialog)restoreSearch()};
   if(matchMedia("(prefers-reduced-motion:reduce)").matches){d.close();if(d===dialog||d===deleteDialog)restoreSearch();return}
   d.classList.add("closing");
@@ -152,6 +154,7 @@ function openPad(s,index = null) {
   dialog.showModal();
 }
 function input(key) {
+  if(savingEntry)return;
   pendingOversize = false;
   if (key === "⌫") digits = digits.slice(0,-1);
   else if (key === ",") { if (!digits.includes(".")) digits = (digits || "0")+"."; }
@@ -171,7 +174,9 @@ function updatePad() {
   dialog.querySelector(".preview").textContent = `${format(total)} + ${format(value)} = ${format(total+value)} ${unit(activeSku)}`;
   dialog.querySelector(".save").disabled = value<=0 || total+value>999999.99;
 }
-dialog.querySelector(".save").onclick = () => {
+let savingEntry=false;
+dialog.querySelector(".save").onclick = async () => {
+  if(savingEntry)return;
   const value = Number(digits);
   if (!(value>0)) return;
   if (value > activeSku.maxQty && !pendingOversize) {
@@ -187,15 +192,21 @@ dialog.querySelector(".save").onclick = () => {
   if(total>999999.99)return;
   const timestamp = new Date().toISOString();
   const entries = [...(previous?.entries || [])];
-  if (editIndex === null) entries.push({qty:value,timestamp});
-  else entries[editIndex] = {...entries[editIndex],qty:value,updatedAt:timestamp};
+  const entryId=editIndex===null ? (crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`) : entries[editIndex].id;
+  const expectedRevision=editIndex===null ? 0 : entries[editIndex].revision;
+  if (editIndex === null) entries.push({id:entryId,revision:1,qty:value,timestamp});
+  else entries[editIndex] = {...entries[editIndex],revision:expectedRevision+1,qty:value,updatedAt:timestamp};
   const next = {...ledger,[activeSku.id]:{total,last:entries.at(-1)?.timestamp || null,entries}};
+  savingEntry=true;
+  try { await queueSkuChange(activeSku,value,editIndex===null?"create":"edit",entryId,expectedRevision); }
+  catch { dialog.querySelector(".pad-error").textContent="Could not save pending entry. Refresh old history or free device storage, then try again.";return }
+  finally{savingEntry=false}
   try { localStorage.setItem(storageKey,JSON.stringify(next)); }
-  catch { dialog.querySelector(".pad-error").textContent = "Save failed. Try again."; return; }
+  catch { /* The durable outbox still owns this entry. */ }
   ledger = next;
   dialogClose(dialog);
   render();
-  syncSkuToN8n(activeSku, total);
+  outboxFlush();
   if (editIndex !== null) list.children[skus.indexOf(activeSku)].querySelector(".sku-toggle").click();
   list.children[skus.indexOf(activeSku)].querySelector("button").focus();
 };
@@ -233,19 +244,23 @@ function openDelete(s,index) {
   deleteDialog.showModal();
 }
 deleteDialog.querySelector(".cancel-delete").onclick=()=>dialogClose(deleteDialog);
-deleteDialog.querySelector(".confirm-delete").onclick=()=>{
-  if(!pendingDelete)return;
+deleteDialog.querySelector(".confirm-delete").onclick=async()=>{
+  if(!pendingDelete||savingEntry)return;
   const {s,index}=pendingDelete;
   const entry=ledger[s.id],item=entry.entries[index];
   const remaining=entry.entries.filter((_,i)=>i!==index);
   const next={...ledger,[s.id]:{...entry,total:Math.max(0,Math.round((entry.total-item.qty)*100)/100),entries:remaining,last:remaining.at(-1)?.timestamp||null}};
+  savingEntry=true;
+  try{await queueSkuChange(s,0,"delete",item.id,item.revision);}
+  catch{deleteDialog.querySelector(".delete-error").textContent="Could not save pending deletion. Free device storage and try again.";return}
+  finally{savingEntry=false}
   try{localStorage.setItem(storageKey,JSON.stringify(next));}
-  catch{deleteDialog.querySelector(".delete-error").textContent="Save failed. Entry not deleted. Try again.";return;}
+  catch{/* Durable outbox retains the deletion. */}
   ledger=next;
   dialogClose(deleteDialog);
   pendingDelete=null;
   render();
-  syncSkuToN8n(s, next[s.id].total);
+  outboxFlush();
   const toggle=list.children[skus.indexOf(s)].querySelector(".sku-toggle");
   toggle.click();toggle.focus();
 };
@@ -305,59 +320,67 @@ applySearch();
 // --- n8n Backend Sync (via assets/n8n-client.js, same-origin /webhook proxy) ---
 const n8nType = mode === "production" ? "produksi" : "waste";
 
-async function syncSkuToN8n(sku, newTotal) {
-  if (!session) return; // no session → local mode only
-  try {
-    await n8nSubmit({
+function queueSkuChange(sku,quantity,entryAction,entryId,expectedRevision) {
+    if (!entryId) throw new Error("Refresh old history before editing");
+    return n8nEnqueue({
       outlet: outletCode,
-      session: session.token,
+      session: gcSession()?.token,
       date: dateKey,
       type: n8nType,
-      operation: "modify",
+      operation: entryAction==="create"?"add":"modify",
+      entryAction,
+      entryId,
+      expectedRevision,
       items: [{
         row: mode === "waste" ? sku.id + WASTE_ROW_OFFSET : sku.id,
         name: sku.name,
-        qty: newTotal,
+        qty: quantity,
         uom: unit(sku)
       }]
     });
-  } catch (_) {}
 }
 
+let hydrating=false;
 async function hydrateFromN8n() {
+  if(hydrating||document.hidden||dialog.open||deleteDialog.open)return;
+  hydrating=true;
+  const generation=syncGeneration;
   try {
-    let data;
-    if (session) {
-      const res = await fetch(`${N8N_API}/prod-waste-state?outlet=${encodeURIComponent(outletCode)}&date=${dateKey}&session=${encodeURIComponent(session?.token || "")}`, { cache: "no-store" });
-      if (!res.ok) return;
-      data = await res.json();
-    } else {
-      data = await n8nGetState(outletCode, dateKey);
-    }
-    const serverTotals = data?.totals?.[n8nType] || {};
-    const serverLogs = (data?.logs || []).filter(l => l.type === n8nType);
+    const data = await n8nGetState(outletCode, dateKey);
+    if(dialog.open||deleteDialog.open||generation!==syncGeneration)return;
     let changed = false;
     skus.forEach(s => {
-      const srvTotal = Number(serverTotals[s.name]);
-      if (srvTotal > 0 && (!ledger[s.id] || ledger[s.id].total !== srvTotal)) {
-        const skuLogs = serverLogs.filter(l => l.sku === s.name).map(l => ({
-          qty: l.qty,
-          timestamp: l.timestamp ? l.timestamp.replace(" ", "T") + "+07:00" : new Date().toISOString()
-        }));
-        ledger[s.id] = {
-          total: srvTotal,
-          last: skuLogs[0]?.timestamp || new Date().toISOString(),
-          entries: skuLogs.length ? skuLogs : [{ qty: srvTotal, timestamp: new Date().toISOString() }]
-        };
+      if(skuPending(outletCode,dateKey,n8nType,s.name))return;
+      const entry=serverLedgerEntry(data,n8nType,s);
+      if(JSON.stringify(ledger[s.id] || {total:0,entries:[],last:null})!==JSON.stringify(entry)){
+        ledger[s.id] = entry;
         changed = true;
       }
     });
     if (changed) {
       try { localStorage.setItem(storageKey, JSON.stringify(ledger)); } catch {}
       render();
+      applySearch();
     }
-  } catch (_) {}
+  } catch (_) {} finally { hydrating=false; }
 }
 hydrateFromN8n();
 setInterval(() => { if (!document.hidden) hydrateFromN8n(); }, 15000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) hydrateFromN8n(); });
+window.addEventListener("online",hydrateFromN8n);
+window.addEventListener("gc-outbox",()=>{if(!outboxSize())hydrateFromN8n()});
+const syncNote=document.createElement("button");
+syncNote.type="button";
+syncNote.className="sync-note";
+document.querySelector(".sheet").prepend(syncNote);
+function updateSyncNote(){
+  syncNote.hidden=!outboxSize();
+  syncNote.textContent=`${outboxStatus()} · Review`;
+}
+syncNote.onclick=async()=>{
+  try{await reviewPendingSync();await hydrateFromN8n()}
+  catch{alert("Cannot reach the server. Pending entries are still saved on this device.")}
+};
+window.addEventListener("gc-outbox",updateSyncNote);
+updateSyncNote();
+outboxFlush();
