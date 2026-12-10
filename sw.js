@@ -1,6 +1,6 @@
 // Gong Cha Kitchen — service worker
 // Cache-first for same-origin assets, network-only for /webhook/ (API is never cached).
-const CACHE = "gc-kitchen-login-v6";
+const CACHE = "gc-kitchen-search-v8";
 const PRECACHE = [
   "./",
   "./login-studio.html",
