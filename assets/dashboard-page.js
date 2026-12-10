@@ -28,28 +28,33 @@ function rankingClose(){
 }
 rankingDialog.addEventListener("cancel",e=>{e.preventDefault();rankingClose()});
 rankingDialog.querySelector(".ranking-close").onclick = rankingClose;
+function mergeServerState(data){
+  let merged=false;
+  for(const mode of ["production","waste"]){
+    const type=mode==="production"?"produksi":"waste";
+    const key=`gc-report-v1:${outlet}:${mode}:${picked}`;
+    let ledger={};try{ledger=JSON.parse(localStorage.getItem(key))||{}}catch{}
+    const totals=data?.totals?.[type]||{};
+    const logs=(data?.logs||[]).filter(l=>l.type===type);
+    let changed=false;
+    skus.forEach(s=>{
+      const srv=Number(totals[s.name]);
+      if(srv>0&&(!ledger[s.id]||ledger[s.id].total!==srv)){
+        const skuLogs=logs.filter(l=>l.sku===s.name).map(l=>({qty:l.qty,timestamp:l.timestamp?l.timestamp.replace(" ","T")+"+07:00":new Date().toISOString()}));
+        ledger[s.id]={total:srv,last:skuLogs[0]?.timestamp||new Date().toISOString(),entries:skuLogs.length?skuLogs:[{qty:srv,timestamp:new Date().toISOString()}]};
+        changed=true;
+      }
+    });
+    if(changed){try{localStorage.setItem(key,JSON.stringify(ledger))}catch{}merged=true}
+  }
+  return merged;
+}
 async function refreshFromServer(){
   const btn=document.querySelector(".refresh");btn.disabled=true;
   btn.classList.remove("spinning");void btn.offsetWidth;btn.classList.add("spinning");
   try{
     const data=await n8nGetState(outlet,picked);
-    for(const mode of ["production","waste"]){
-      const type=mode==="production"?"produksi":"waste";
-      const key=`gc-report-v1:${outlet}:${mode}:${picked}`;
-      let ledger={};try{ledger=JSON.parse(localStorage.getItem(key))||{}}catch{}
-      const totals=data?.totals?.[type]||{};
-      const logs=(data?.logs||[]).filter(l=>l.type===type);
-      let changed=false;
-      skus.forEach(s=>{
-        const srv=Number(totals[s.name]);
-        if(srv>0&&(!ledger[s.id]||ledger[s.id].total!==srv)){
-          const skuLogs=logs.filter(l=>l.sku===s.name).map(l=>({qty:l.qty,timestamp:l.timestamp?l.timestamp.replace(" ","T")+"+07:00":new Date().toISOString()}));
-          ledger[s.id]={total:srv,last:skuLogs[0]?.timestamp||new Date().toISOString(),entries:skuLogs.length?skuLogs:[{qty:srv,timestamp:new Date().toISOString()}]};
-          changed=true;
-        }
-      });
-      if(changed){try{localStorage.setItem(key,JSON.stringify(ledger))}catch{}}
-    }
+    mergeServerState(data);
   }catch{}
   btn.disabled=false;refresh();checkServerStatus();
 }
@@ -148,6 +153,7 @@ async function checkServerStatus(){
     if(!r.ok)throw Error();
     const data=await r.json();
     if(!data?.totals)throw Error();
+    if(mergeServerState(data))refresh();
     tile.dataset.state='live';
     document.querySelector('#status-label').textContent='Live Server';
     document.querySelector('#status-detail').textContent='Connected'+(outboxSize()?` · Pending Sync: ${outboxSize()}`:'');

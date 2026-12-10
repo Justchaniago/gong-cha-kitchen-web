@@ -46,15 +46,32 @@ async function n8nSubmit(body) {
 }
 
 // Resend every queued item in order. Stops at the first failure.
+// The stored session token can be expired, so the current token is injected
+// on every attempt. Items that keep failing after MAX_ATTEMPTS are dropped
+// instead of blocking the queue forever.
+const OUTBOX_MAX_ATTEMPTS = 25;
 async function outboxFlush() {
   if (outboxFlushing) return;
+  const sess = (typeof gcSession === "function" && typeof gcSessionValid === "function")
+    ? gcSession() : null;
+  if (!sess || !gcSessionValid(sess)) return; // no valid session → all items would fail auth
   outboxFlushing = true;
   try {
     let queue = outboxLoad();
     while (queue.length) {
+      queue[0].body.session = sess.token;
       try {
         await n8nPost("/prod-waste-submit", queue[0].body);
-      } catch { break; }
+      } catch {
+        queue[0].attempts = (queue[0].attempts || 0) + 1;
+        if (queue[0].attempts >= OUTBOX_MAX_ATTEMPTS) {
+          queue = outboxLoad(); queue.shift(); outboxSave(queue);
+          window.dispatchEvent(new CustomEvent("gc-outbox", { detail: queue.length }));
+          continue;
+        }
+        outboxSave(queue);
+        break;
+      }
       queue = outboxLoad();
       queue.shift();
       outboxSave(queue);
