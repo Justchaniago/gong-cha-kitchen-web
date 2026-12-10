@@ -324,7 +324,7 @@ async function syncSkuToN8n(sku, newTotal) {
   } catch (_) {}
 }
 
-(async function hydrateFromN8n() {
+async function hydrateFromN8n() {
   try {
     let data;
     if (session) {
@@ -357,4 +357,7 @@ async function syncSkuToN8n(sku, newTotal) {
       render();
     }
   } catch (_) {}
-})();
+}
+hydrateFromN8n();
+setInterval(() => { if (!document.hidden) hydrateFromN8n(); }, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) hydrateFromN8n(); });
