@@ -29,6 +29,31 @@ function rankingClose(){
 }
 rankingDialog.addEventListener("cancel",e=>{e.preventDefault();rankingClose()});
 rankingDialog.querySelector(".ranking-close").onclick = rankingClose;
+async function refreshFromServer(){
+  const btn=document.querySelector(".refresh");btn.disabled=true;
+  try{
+    const data=await n8nGetState(outlet,picked);
+    for(const mode of ["production","waste"]){
+      const type=mode==="production"?"produksi":"waste";
+      const key=`gc-report-v1:${outlet}:${mode}:${picked}`;
+      let ledger={};try{ledger=JSON.parse(localStorage.getItem(key))||{}}catch{}
+      const totals=data?.totals?.[type]||{};
+      const logs=(data?.logs||[]).filter(l=>l.type===type);
+      let changed=false;
+      skus.forEach(s=>{
+        const srv=Number(totals[s.name]);
+        if(srv>0&&(!ledger[s.id]||ledger[s.id].total!==srv)){
+          const skuLogs=logs.filter(l=>l.sku===s.name).map(l=>({qty:l.qty,timestamp:l.timestamp?l.timestamp.replace(" ","T")+"+07:00":new Date().toISOString()}));
+          ledger[s.id]={total:srv,last:skuLogs[0]?.timestamp||new Date().toISOString(),entries:skuLogs.length?skuLogs:[{qty:srv,timestamp:new Date().toISOString()}]};
+          changed=true;
+        }
+      });
+      if(changed){try{localStorage.setItem(key,JSON.stringify(ledger))}catch{}}
+    }
+  }catch{}
+  btn.disabled=false;refresh();checkServerStatus();
+}
+document.querySelector(".refresh").onclick=refreshFromServer;
 const now = new Date();
 const iso = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 const today = iso(now);
@@ -50,29 +75,41 @@ const format=n=>new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(
 const weight=(qty,convert)=>qty*convert;
 refresh();
 function refresh(){
+  const catDefs=[
+    {key:"liquid",cls:"cat-liquid",label:"Teh / Liquid",match:u=>u==="ML",fmt:q=>q>=1000?`${format(q/1000)} L`:`${format(q)} mL`},
+    {key:"solid",cls:"cat-solid",label:"Topping / Solid",match:u=>u==="GR"||u==="KG",fmt:q=>q>=1000?`${format(q/1000)} kg`:`${format(q)} g`},
+    {key:"pack",cls:"cat-pack",label:"Packaging / Materials",match:u=>u==="PCS",fmt:q=>`${format(q)} pcs`}
+  ];
   for(const mode of ["production","waste"]){
     let ledger={};try{ledger=JSON.parse(localStorage.getItem(`gc-report-v1:${outlet}:${mode}:${picked}`))||{}}catch{}
     const rows=skus.map(s=>({
       name:s.name,
       unit:mode==="waste"?s.wasteUom:s.uom,
-      qty:Number(ledger[s.id]?.total)||0
-    })).filter(s=>s.qty>0).map(s=>({...s,share:weight(s.qty,s.convert)})).sort((a,b)=>b.share-a.share);
+      qty:Number(ledger[s.id]?.total)||0,
+      maxQty:s.maxQty
+    })).filter(s=>s.qty>0).map(s=>({...s,share:s.qty*s.convert})).sort((a,b)=>b.share-a.share);
     const totalShare=rows.reduce((sum,s)=>sum+s.share,0);
-    let offset=0;
-    const stops=rows.map((s,i)=>{const from=offset;offset+=(s.share/totalShare)*100;return `${colors[i%colors.length]} ${from.toFixed(2)}% ${offset.toFixed(2)}%`});
-    const pie=document.getElementById(`${mode}-pie`);
-    pie.style.background=totalShare?`conic-gradient(${stops.join(",")})`:"#d5dcd4";
-    pie.setAttribute("aria-label",totalShare?rows.map(s=>`${s.name}: ${Math.round((s.share/totalShare)*100)}% (${format(s.qty)} ${s.unit})`).join(", "):"Belum ada catatan");
-    const unitTotals=["GR","ML","KG"].map(unit=>{
-      const total=rows.filter(s=>s.unit===unit).reduce((sum,s)=>sum+s.qty,0);
-      return total?`${format(total)} ${unit}`:null;
-    }).filter(Boolean).join(" + ");
-    document.getElementById(`${mode}-note`).textContent=rows.length?`${rows.length} SKU · ${unitTotals}`:'Belum ada catatan';
+    const box=document.getElementById(`${mode}-summary`);box.replaceChildren();
+    if(!rows.length){
+      const empty=document.createElement("p");empty.className="cat-empty";empty.textContent="Belum ada catatan";box.appendChild(empty);
+    }else{
+      const cats=catDefs.map(c=>({...c,total:rows.filter(r=>c.match(r.unit)).reduce((sum,r)=>sum+(r.unit==="KG"?r.qty*1000:r.qty),0),items:rows.filter(r=>c.match(r.unit)).length}));
+      const maxCat=Math.max(...cats.map(c=>c.total),1);
+      cats.filter(c=>c.total>0).forEach(c=>{
+        const row=document.createElement("div");row.className=`cat-row ${c.cls}`;
+        const pct=Math.max(4,Math.round((c.total/maxCat)*100));
+        row.innerHTML=`<span class="cat-label">${c.label}</span><span class="cat-val">${c.fmt(c.total)}</span><span class="cat-bar"><i style="width:${pct}%"></i></span>`;
+        box.appendChild(row);
+      });
+    }
     const list=document.getElementById(`${mode}-top`);list.replaceChildren();
+    const leader=rows[0]?.share||1;
     rows.slice(0,3).forEach((s,i)=>{
       const pct=Math.round((s.share/totalShare)*100);
       const li=document.createElement("li");
-      li.innerHTML=`<span class="rank-number">${i+1}</span><span class="rank-name">${s.name}</span><span class="rank-qty">${format(s.qty)} ${s.unit} · ${pct}%</span>`;
+      if(s.qty>s.maxQty)li.classList.add("over-threshold");
+      const barPct=Math.max(4,Math.round((s.share/leader)*100));
+      li.innerHTML=`<span class="rank-number">${i+1}</span><span class="rank-name">${s.name}</span><span class="rank-qty">${format(s.qty)} ${s.unit} · ${pct}%</span><span class="rank-bar"><i style="width:${barPct}%"></i></span>`;
       list.appendChild(li);
     });
     if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="Belum ada catatan";list.appendChild(empty)}
