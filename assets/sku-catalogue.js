@@ -1,11 +1,11 @@
-// Katalog SKU tunggal — dipakai bersama oleh halaman Production, Waste, dan Dashboard.
-// Struktur per SKU:
-//   id           : nomor baris Sheet (kolom D) untuk data Production
-//   name         : nama SKU yang ditampilkan
-//   uom          : satuan default (dipakai di Production)
-//   wasteUom     : satuan saat dicatat sebagai Waste (Tea Base pakai ML di Waste)
-//   convert      : faktor normalisasi ke satuan dasar untuk perbandingan cross-unit (KG→GR ×1000)
-//   maxQty       : ambang batas aman satu batch; input di atas ini memicu konfirmasi
+// Single SKU catalogue — shared by the Production, Waste, and Dashboard pages.
+// Per-SKU structure:
+//   id           : Sheet row number (column D) for Production data
+//   name         : displayed SKU name
+//   uom          : default unit (used in Production)
+//   wasteUom     : unit when logged as Waste (Tea Base uses ML for Waste)
+//   convert      : normalization factor to base unit for cross-unit comparison (KG→GR ×1000)
+//   maxQty       : safe per-batch threshold; entries above this trigger a confirmation
 const skuCatalogue = [
   { id: 10, name: "GREEN TEA BASE",                   uom: "GR", wasteUom: "ML", convert: 1,    maxQty: 4000 },
   { id: 11, name: "BLACK TEA BASE",                   uom: "GR", wasteUom: "ML", convert: 1,    maxQty: 4000 },
@@ -40,5 +40,5 @@ const skuCatalogue = [
   { id: 41, name: "LYCHYEE BASE",                     uom: "GR", wasteUom: "GR", convert: 1,    maxQty: 3000 }
 ];
 
-// Baris waste di Sheet = baris produksi + offset ini (lihat aturan template).
+// Sheet waste row = production row + this offset (see template rules).
 const WASTE_ROW_OFFSET = 33;

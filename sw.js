@@ -1,6 +1,6 @@
 // Gong Cha Kitchen — service worker
-// Cache-first untuk aset same-origin, network-first untuk /webhook/ (API tidak pernah di-cache).
-const CACHE = "gc-kitchen-top3-stacked-v2";
+// Cache-first for same-origin assets, network-only for /webhook/ (API is never cached).
+const CACHE = "gc-kitchen-en-v3";
 const PRECACHE = [
   "./",
   "./login-studio.html",
@@ -34,13 +34,13 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
 
-  // API webhook: network-first, tanpa cache.
+  // API webhook: network-only, no cache.
   if (url.pathname.startsWith("/webhook/")) {
     e.respondWith(fetch(e.request));
     return;
   }
 
-  // Navigasi: network-first dengan fallback ke cache (biar HTML terbaru diambil saat online).
+  // Navigation: network-first with cache fallback (fresh HTML when online).
   if (e.request.mode === "navigate") {
     e.respondWith(
       fetch(e.request)

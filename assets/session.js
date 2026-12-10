@@ -1,4 +1,4 @@
-// Sesi outlet: login menukar PIN (dicek di server n8n) dengan token sesi 24 jam.
+// Outlet session: login trades a server-verified PIN for a 24-hour session token.
 const SESSION_KEY = "gc-session-v1";
 
 function gcSession() {
@@ -10,7 +10,7 @@ function gcSessionValid(s) {
 }
 function gcSaveSession(s) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(s));
-  // Kompatibilitas komponen lama yang membaca dua key ini.
+  // Compatibility for legacy components that read these two keys.
   localStorage.setItem("gc_outlet", s.outlet);
   localStorage.setItem("gc_outlet_name", s.outletName || s.outlet);
 }
@@ -19,7 +19,7 @@ function gcClearSession() {
   localStorage.removeItem("gc_outlet");
   localStorage.removeItem("gc_outlet_name");
 }
-// Wajib sesi aktif; kalau tidak ada/kedaluwarsa → kembali ke login.
+// Requires an active session; missing/expired → back to login.
 function gcRequireSession() {
   const s = gcSession();
   if (!gcSessionValid(s)) {
@@ -29,21 +29,21 @@ function gcRequireSession() {
   }
   return s;
 }
-// WebView (Capacitor) / LAN preview pakai absolute URL; di domain pakai path relatif.
+// Capacitor WebView / LAN preview uses an absolute URL; the domain uses a relative path.
 const AUTH_URL = (typeof N8N_API !== "undefined")
   ? `${N8N_API}/prod-waste-auth`
   : "https://kitchen.gongcha-id.app/webhook/prod-waste-auth";
 
-// Login: server memvalidasi PIN per outlet dan menerbitkan token.
+// Login: the server validates the per-outlet PIN and issues a token.
 async function gcLogin(outlet, pin) {
   const res = await fetch(AUTH_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ outlet, pin })
   });
-  if (!res.ok) throw new Error("PIN salah untuk outlet ini");
+  if (!res.ok) throw new Error("Incorrect PIN for this outlet");
   const data = await res.json();
-  if (!data?.token) throw new Error("Respon login tidak valid");
+  if (!data?.token) throw new Error("Invalid login response");
   gcSaveSession(data);
   return data;
 }

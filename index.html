@@ -1,1079 +1,192 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Gong Cha — Accumulative Production & Waste</title>
-  <style>
-    :root {
-      --bg-app: #edf3ea;
-      --bg-surface: #f8fbf6;
-      --bg-subtle: #dfe9db;
-      --text-primary: #17211a;
-      --text-secondary: #4f6055;
-      --text-muted: #63736a;
-      --border: #c6d4c1;
-      --accent: #0b6b43;
-      --accent-soft: #d9ebdf;
-      --op-color: #0b6b43;
-      --op-bg: #d9ebdf;
-      --desk: #cfdccb;
-      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
-    }
-
-    [data-mode="waste"] {
-      --bg-app: #f8eceb;
-      --bg-surface: #fdf7f6;
-      --bg-subtle: #f0dcda;
-      --text-primary: #251716;
-      --text-secondary: #6b5250;
-      --text-muted: #7a615f;
-      --border: #e3c8c5;
-      --accent: #b3202f;
-      --accent-soft: #f6d9da;
-    }
-
-    [data-op="add"] { --op-color: var(--accent); }
-    [data-op="reduce"] { --op-color: #a84a06; }
-    [data-op="modify"] { --op-color: #1d4ed8; }
-    [data-op] { --op-bg: color-mix(in srgb, var(--op-color) 13%, var(--bg-app)); }
-
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    ::selection { background: var(--op-color); color: #fff; }
-    :focus-visible { outline: 2px solid var(--op-color); outline-offset: 2px; }
-    button { -webkit-user-select: none; user-select: none; font-family: inherit; cursor: pointer; }
-    input { caret-color: var(--op-color); font-family: inherit; }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-    }
-
-    body {
-      margin: 0;
-      font-family: var(--font-sans);
-      font-variant-numeric: tabular-nums;
-      background: #c9d3c6;
-      color: var(--text-primary);
-      display: flex;
-      justify-content: center;
-      min-height: 100dvh;
-    }
-
-    .app-shell {
-      width: 100%;
-      max-width: 430px;
-      min-height: 100dvh;
-      background: var(--bg-app);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      box-shadow: 0 18px 40px rgba(23, 33, 26, 0.18);
-      transition: background 0.25s ease;
-    }
-
-    .top-header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: var(--bg-app);
-      padding: 14px 16px 0;
-      transition: background 0.25s ease;
-    }
-
-    .brand-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 8px;
-      padding-bottom: 10px;
-      border-bottom: 2px solid var(--text-primary);
-    }
-
-    .brand-title { display: flex; align-items: center; gap: 0; }
-    .brand-dot { display: none; }
-    .brand-title h1 { font-size: 19px; font-weight: 800; margin: 0; letter-spacing: -0.03em; line-height: 1.05; }
-    .brand-sub { font-size: 11px; color: var(--text-secondary); font-weight: 600; margin-top: 3px; white-space: nowrap; }
-    .brand-sub::before { content: "Lembar "; }
-    [data-mode="produksi"] .brand-sub::after { content: " · Produksi"; color: var(--accent); }
-    [data-mode="waste"] .brand-sub::after { content: " · Waste"; color: var(--accent); }
-
-    .header-controls { display: flex; align-items: center; gap: 6px; }
-
-    .history-btn {
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-primary);
-      padding: 6px 8px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      min-height: 32px;
-      transition: background 0.12s ease;
-    }
-    .history-btn:active { background: var(--bg-subtle); }
-    .history-badge {
-      background: var(--text-primary);
-      color: var(--bg-app);
-      padding: 1px 6px;
-      border-radius: 999px;
-      font-size: 10.5px;
-    }
-
-    .date-picker-wrap {
-      border: 1px solid var(--border);
-      padding: 5px 6px;
-      border-radius: 6px;
-      min-height: 32px;
-      display: flex;
-      align-items: center;
-      transition: border-color 0.12s ease;
-    }
-    .date-picker-wrap:focus-within { border-color: var(--op-color); }
-    .date-input { border: none; background: transparent; font-size: 12px; font-weight: 700; color: var(--text-primary); outline: none; }
-
-    /* Mode switcher: two copies of the same form */
-    .segmented {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0;
-      margin: 12px 0 8px;
-      border: 1.5px solid var(--text-primary);
-      border-radius: 8px;
-      overflow: hidden;
-    }
-    .seg-btn {
-      border: none;
-      background: transparent;
-      padding: 10px;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 0.01em;
-      color: var(--text-secondary);
-      min-height: 40px;
-      transition: background 0.18s ease, color 0.18s ease;
-    }
-    .seg-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
-
-    .op-bar { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-    .op-btn {
-      --c: var(--accent);
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-secondary);
-      padding: 8px 6px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      min-height: 36px;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-    .op-btn[data-op-val="reduce"] { --c: #a84a06; }
-    .op-btn[data-op-val="modify"] { --c: #1d4ed8; }
-    .op-btn:active { transform: scale(0.97); }
-    .op-btn[aria-pressed="true"] {
-      background: color-mix(in srgb, var(--c) 13%, var(--bg-app));
-      border-color: var(--c);
-      color: var(--c);
-      box-shadow: inset 0 -2px 0 var(--c);
-    }
-
-    .search-wrap { position: relative; display: flex; align-items: center; }
-    .search-icon { position: absolute; left: 11px; color: var(--text-muted); pointer-events: none; display: flex; }
-    .search-input {
-      width: 100%;
-      padding: 10px 32px 10px 34px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg-surface);
-      font-size: 13.5px;
-      color: var(--text-primary);
-      outline: none;
-      transition: border-color 0.12s ease, box-shadow 0.12s ease;
-    }
-    .search-input::placeholder { color: var(--text-muted); }
-    .search-input:focus { border-color: var(--op-color); box-shadow: 0 0 0 3px color-mix(in srgb, var(--op-color) 16%, transparent); }
-    .clear-search {
-      position: absolute;
-      right: 8px;
-      border: none;
-      background: var(--bg-subtle);
-      color: var(--text-secondary);
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      font-size: 10px;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-    .clear-search.visible { display: flex; }
-
-    .chips-bar { display: flex; gap: 4px; overflow-x: auto; padding: 10px 16px 8px; scrollbar-width: none; }
-    .chips-bar::-webkit-scrollbar { display: none; }
-    .chip {
-      flex-shrink: 0;
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      padding: 7px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      transition: background 0.12s ease, color 0.12s ease;
-    }
-    .chip[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-app); }
-
-    .col-head {
-      display: grid;
-      grid-template-columns: 1fr 128px 64px;
-      gap: 10px;
-      padding: 6px 16px;
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-      border-top: 1px solid var(--text-primary);
-      border-bottom: 1px solid var(--text-primary);
-    }
-    .col-head span:nth-child(2) { text-align: center; }
-    .col-head span:nth-child(3) { text-align: right; }
-
-    /* Ledger rows */
-    .sku-list { flex: 1; padding: 0 0 108px; display: flex; flex-direction: column; }
-
-    .cat-head {
-      display: flex;
-      justify-content: space-between;
-      margin: 0;
-      padding: 16px 16px 6px;
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--text-primary);
-      border-bottom: 1px solid var(--border);
-    }
-    .cat-head span:last-child { color: var(--text-secondary); font-weight: 600; }
-
-    .sku-card {
-      display: grid;
-      grid-template-columns: 1fr 128px 64px;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--border);
-      transition: background 0.18s ease, opacity 0.2s ease;
-    }
-    .sku-card.has-draft { background: var(--op-bg); }
-    .sku-list:has(.sku-card:focus-within) .sku-card:not(:focus-within) { opacity: 0.45; }
-
-    .sku-info { min-width: 0; }
-    .sku-name { font-size: 13px; font-weight: 700; margin: 0; line-height: 1.25; letter-spacing: -0.005em; }
-    .sku-meta { display: none; }
-    .preview-delta { margin-top: 3px; font-size: 11.5px; font-weight: 700; color: var(--op-color); }
-
-    .qty-control { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 4px; }
-    .step-btn {
-      width: 36px;
-      height: 36px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      font-size: 17px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.08s ease, background 0.12s ease;
-    }
-    .step-btn:active { transform: scale(0.9); }
-    .step-btn.plus { background: var(--op-color); border-color: var(--op-color); color: #fff; }
-    .qty-input {
-      width: 100%;
-      min-width: 0;
-      height: 36px;
-      border: none;
-      border-bottom: 1.5px solid var(--border);
-      background: transparent;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-primary);
-      outline: none;
-      transition: border-color 0.12s ease;
-    }
-    .qty-input:focus { border-bottom-color: var(--op-color); }
-    .qty-input::placeholder { color: var(--text-muted); font-weight: 600; }
-    .has-draft .qty-input { color: var(--op-color); border-bottom-color: var(--op-color); }
-
-    .saldo { text-align: right; line-height: 1.1; }
-    .saldo-old {
-      display: block;
-      min-height: 12px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      text-decoration: line-through;
-      text-decoration-thickness: 1.5px;
-      text-decoration-color: var(--op-color);
-    }
-    .saldo-val { display: block; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
-    .has-draft .saldo-val { color: var(--op-color); }
-    .is-empty .saldo-val { color: var(--text-muted); font-weight: 500; }
-    .summary-count, .summary-sub { white-space: nowrap; }
-    .saldo-uom { display: block; font-size: 10.5px; font-weight: 700; color: var(--text-secondary); font-style: normal; margin-top: 1px; }
-
-    /* Bottom bar */
-    .bottom-bar {
-      position: fixed;
-      bottom: 0;
-      width: 100%;
-      max-width: 430px;
-      background: var(--text-primary);
-      color: var(--bg-app);
-      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      z-index: 25;
-    }
-    .summary-count { font-size: 14px; font-weight: 800; display: block; }
-    .summary-sub { font-size: 11px; color: color-mix(in srgb, var(--bg-app) 72%, var(--text-primary)); }
-    .bar-actions { display: flex; gap: 6px; flex-shrink: 0; }
-    .reset-btn {
-      border: 1px solid color-mix(in srgb, var(--bg-app) 35%, var(--text-primary));
-      background: transparent;
-      color: var(--bg-app);
-      padding: 10px 11px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 700;
-      min-height: 40px;
-    }
-    .submit-btn {
-      border: none;
-      background: var(--bg-app);
-      color: var(--text-primary);
-      padding: 10px 14px;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: 800;
-      min-height: 40px;
-      transition: transform 0.08s ease, opacity 0.15s ease;
-    }
-    .submit-btn:active { transform: scale(0.97); }
-    .submit-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
-
-    /* Sheets */
-    dialog:modal {
-      overscroll-behavior: contain;
-      margin: auto auto 0 auto;
-      width: 100%;
-      max-width: 430px;
-      border: none;
-      border-top: 2px solid var(--text-primary);
-      border-radius: 14px 14px 0 0;
-      padding: 0;
-      background: var(--bg-app);
-      color: var(--text-primary);
-      box-shadow: 0 -12px 40px rgba(23, 33, 26, 0.25);
-      animation: sheet-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @keyframes sheet-in { from { transform: translateY(28px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
-    dialog::backdrop { background: rgba(23, 33, 26, 0.5); }
-
-    .sheet-inner { padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); max-height: 82dvh; display: flex; flex-direction: column; }
-    .sheet-handle { width: 36px; height: 4px; border-radius: 999px; background: var(--border); margin: 0 auto 12px; }
-    .sheet-header { margin-bottom: 10px; }
-    .sheet-header h1 { font-size: 18px; font-weight: 800; margin: 0 0 3px; letter-spacing: -0.02em; }
-    .sheet-subtitle { font-size: 12px; color: var(--text-secondary); margin: 0; font-weight: 600; }
-
-    .review-list { overflow-y: auto; border-top: 1px solid var(--text-primary); border-bottom: 1px solid var(--text-primary); margin-bottom: 14px; max-height: 46dvh; }
-    .review-list::-webkit-scrollbar { width: 4px; }
-    .review-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
-    .review-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; gap: 8px; }
-    .review-row:last-child { border-bottom: none; }
-    .review-math { text-align: right; flex-shrink: 0; }
-    .review-math strong { color: var(--op-color); font-size: 16px; font-weight: 800; }
-    .review-math small { display: block; color: var(--text-secondary); font-size: 11px; font-weight: 600; }
-
-    .sheet-actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; }
-    .btn-secondary {
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-primary);
-      padding: 12px;
-      border-radius: 6px;
-      font-size: 13.5px;
-      font-weight: 700;
-    }
-    .btn-secondary:active { background: var(--bg-subtle); }
-    .btn-primary {
-      border: none;
-      background: var(--op-color);
-      color: #fff;
-      padding: 12px;
-      border-radius: 6px;
-      font-size: 13.5px;
-      font-weight: 800;
-      transition: transform 0.08s ease;
-    }
-    .btn-primary:active { transform: scale(0.98); }
-
-    .empty-state { text-align: center; padding: 44px 16px; color: var(--text-secondary); font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .empty-state svg { color: var(--text-muted); }
-
-    .toast {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-20px);
-      background: var(--text-primary);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 60;
-      white-space: nowrap;
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  </style>
-</head>
-<body>
-  <div class="app-shell" id="appShell" data-mode="produksi" data-op="add">
-    <header class="top-header">
-      <div class="brand-row">
-        <div class="brand-title">
-          <span class="brand-dot"></span>
-          <div>
-            <h1>Gong Cha TP6</h1>
-            <div class="brand-sub">akumulatif</div>
-          </div>
-        </div>
-        <div class="header-controls">
-          <button type="button" class="history-btn" id="openHistoryBtn">
-            Riwayat <span class="history-badge" id="historyBadge">2</span>
-          </button>
-          <label class="date-picker-wrap" aria-label="Tanggal laporan">
-            <input type="date" id="reportDate" class="date-input" />
-          </label>
-        </div>
-      </div>
-
-      <!-- Mode Switcher: Produksi vs Waste -->
-      <div class="segmented" role="group" aria-label="Tipe laporan">
-        <button type="button" class="seg-btn" id="btnProduksi" aria-pressed="true">Produksi</button>
-        <button type="button" class="seg-btn" id="btnWaste" aria-pressed="false">Waste</button>
-      </div>
-
-      <!-- Operation Bar: Add / Reduce / Modify -->
-      <div class="op-bar" id="opBar" role="group" aria-label="Mode aksi">
-        <button type="button" class="op-btn" data-op-val="add" aria-pressed="true">+ Tambah Batch</button>
-        <button type="button" class="op-btn" data-op-val="reduce" aria-pressed="false">− Kurangi</button>
-        <button type="button" class="op-btn" data-op-val="modify" aria-pressed="false">= Set Total</button>
-      </div>
-
-      <!-- Search -->
-      <div class="search-wrap">
-        <span class="search-icon">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        </span>
-        <input type="search" id="searchInput" class="search-input" placeholder="Cari SKU atau kode (egt, pearl, gt)..." />
-        <button type="button" id="clearSearch" class="clear-search" aria-label="Hapus pencarian">✕</button>
-      </div>
-    </header>
-
-    <div class="chips-bar" id="chipsBar" role="group" aria-label="Filter kategori"></div>
-    <div class="col-head" aria-hidden="true"><span>SKU</span><span>Input</span><span>Saldo</span></div>
-    <main class="sku-list" id="skuList"></main>
-
-    <footer class="bottom-bar">
-      <div>
-        <span class="summary-count" id="draftCountText">0 SKU diubah</span>
-        <span class="summary-sub" id="opSubText">+ Tambah ke saldo</span>
-      </div>
-      <div class="bar-actions">
-        <button type="button" class="reset-btn" id="resetDraftBtn">Batal</button>
-        <button type="button" class="submit-btn" id="reviewBtn" disabled>Review & Simpan</button>
-      </div>
-    </footer>
-  </div>
-
-  <!-- Review & Confirm Modal -->
-  <dialog id="reviewDialog" closedby="any" aria-labelledby="reviewTitle">
-    <div class="sheet-inner">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <h1 id="reviewTitle">Konfirmasi Perubahan</h1>
-        <p class="sheet-subtitle" id="reviewSubtitle"></p>
-      </div>
-      <div class="review-list" id="reviewList"></div>
-      <form method="dialog" class="sheet-actions">
-        <button type="submit" value="cancel" class="btn-secondary" autofocus>Kembali</button>
-        <button type="button" id="confirmSendBtn" class="btn-primary">Simpan ke Sheet</button>
-      </form>
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gong Cha Kitchen">
+<link rel="apple-touch-icon" href="assets/logo/app-icon-1024.png">
+<title>Outlet login | Gong Cha Kitchen</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--paper:#faf6eb;--ink:#302321;--red:#a62a23;--line:#d7cabb;--muted:#695b53}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Avenir Next",Verdana,sans-serif}
+main{display:grid;grid-template-columns:1.05fr 1fr;min-height:100svh}
+.poster{position:relative;overflow:hidden;isolation:isolate;background:#ad3025;color:#ffedce;padding:clamp(30px,4vw,72px);display:flex;flex-direction:column;justify-content:space-between;min-height:660px}
+.poster:before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(#ffdfb745 .65px,transparent .85px);background-size:4px 4px}
+.brand{font:700 25px/1 Georgia,serif;letter-spacing:-1px;display:flex;gap:12px;align-items:center}.brand small{font:600 12px/1.2 "Avenir Next",sans-serif;letter-spacing:.04em;border-left:1px solid;padding-left:12px}
+.poster-title{margin:0;font:900 clamp(54px,7vw,118px)/.91 "Helvetica Neue",sans-serif;letter-spacing:-.065em;z-index:1}.poster-title span{display:block}
+.art{width:min(94%,610px);align-self:center;height:clamp(280px,40vh,480px);overflow:visible}
+.caption{border-top:1px solid #f4d4ae88;padding-top:12px;display:flex;justify-content:space-between;font-size:12px}
+.desk{display:grid;align-content:center;padding:clamp(32px,6vw,100px)}form{width:100%;max-width:430px;margin:auto}h1{font:750 clamp(40px,4vw,66px)/1.02 "Helvetica Neue",sans-serif;letter-spacing:-.055em;margin:0}p{color:var(--muted);margin:14px 0 32px;max-width:36ch}
+label{display:block;font-weight:650;font-size:14px;margin:20px 0 7px}.control{display:flex;border:1px solid #a89b8b;border-radius:5px;background:#fffdf7;overflow:hidden}.control:focus-within{outline:2px solid var(--red);outline-offset:2px}
+select,input,button{font:inherit;color:inherit}select,input{padding:13px;width:100%;min-width:0;border:none;background:transparent;height:52px;outline:none}select{cursor:pointer}button{cursor:pointer}.peek{border:0;background:none;color:var(--red);padding:0 14px;font-size:13px;font-weight:650}button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.enter{width:100%;margin-top:24px;background:var(--red);color:white;border:0;padding:15px 18px;border-radius:5px;text-align:left;font-weight:650;display:flex;align-items:center;justify-content:space-between}.enter:hover{background:#82231c}.hint{margin:20px 0 0;padding-top:15px;border-top:1px dashed var(--line);font-size:13px;max-width:none}.hint b{letter-spacing:.12em}#err{color:#96241d;font-size:14px;margin:12px 0 0}#err:empty{display:none}
+@media(max-width:740px){main{display:block}.poster{min-height:0;padding:22px 24px 24px;gap:32px}.brand{font-size:22px}.poster-title{font-size:clamp(36px,8vw,52px)}.art{position:absolute;width:40%;height:135px;right:0;bottom:-5px;z-index:-1}.caption{display:none}.desk{padding:32px 24px 40px}p{margin-bottom:24px}}
+@media(prefers-reduced-motion:no-preference){.art{animation:print-in .55s ease-out}@keyframes print-in{from{opacity:.4;transform:translateY(10px)}}}
+.picker{position:relative}.trigger,.opt{width:100%;display:flex;align-items:center;gap:12px;background:#fffdf7;text-align:left;padding:10px 12px;min-height:48px}.trigger{border:1px solid #a89b8b;border-radius:5px}.code{min-width:38px;text-align:center;font:bold 12px/26px monospace;background:#f3e1d5;color:#84251e;border-radius:3px}.trigger:after{content:"";width:8px;height:8px;border:solid var(--red);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 auto}.trigger[aria-expanded=true]:after{transform:rotate(225deg)}
+.menu{position:absolute;z-index:3;top:calc(100% + 4px);width:100%;padding:4px;background:#fffdf7;border:1px solid #a89b8b;border-radius:6px;box-shadow:0 10px 20px #30232120}.opt{border:0;border-radius:3px}.opt:hover,.opt:focus-visible,.opt[aria-current=true]{background:#f6eadc}.opt[aria-current=true]:after{content:"✓";margin-left:auto;color:var(--red)}
+.pinhead{display:flex;align-items:center;justify-content:space-between;font-weight:650;font-size:14px;margin:20px 0 10px}.dots{display:flex;gap:8px}.dots i{width:11px;height:11px;border-radius:100%;border:1px solid #927e71}.dots .filled{background:var(--red);border-color:var(--red)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.pad button{min-height:44px;background:#fffdf7;border:1px solid var(--line);border-radius:4px;font:600 20px/1 inherit;font-size:20px}.pad .action{font-size:13px;color:var(--red);background:transparent}.pad button:hover{background:#f3e6d7}.pad button:active{background:#e9cdba}.desk{padding-block:32px}.enter{margin-top:16px}
+@media(max-width:740px){.poster{gap:18px}.desk{padding-block:22px}.desk p:first-of-type{margin:8px 0 16px}}
+/* Shared visual language with the report pages. */
+:root{--paper:#d9ebe4;--ink:#30372f;--red:#415b48;--line:#dfe5db;--muted:#687262}
+html,body{height:100dvh;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
+body{font-family:"Helvetica Neue","Avenir Next",Arial,sans-serif;-webkit-font-smoothing:antialiased;animation:pageEnter .22s cubic-bezier(.22,1,.36,1) both}
+@keyframes pageEnter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+main{transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .18s ease}
+body.leaving main{opacity:0;transform:translateY(6px) scale(.985)}
+main{display:flex;flex-direction:column;max-width:580px;margin:auto;height:100dvh;padding:28px 20px 0;overflow:hidden}
+.poster{min-height:0;background:transparent;color:var(--ink);padding:0;display:flex;align-items:center;gap:0;overflow:visible}
+.poster:before,.poster-title,.art,.caption{display:none}
+.brand{font:600 16px/1.2 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.035em;gap:9px;margin:8px 0 26px}
+.brand small{font:400 12px/1.2 "Helvetica Neue",Arial,sans-serif;letter-spacing:0;border-color:#9baf9e;padding-left:9px}
+.login-title{font:700 40px/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.045em;margin:0 0 28px;text-align:center}
+.desk{background:#fff;border:1.5px solid #a3afa5;border-bottom:0;border-radius:40px 40px 0 0;padding:28px 26px 32px;display:block;flex:1}
+form{max-width:none}
+.desk h1{font:600 20px/1.3 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.035em;margin:0}
+.desk p:first-of-type{font-size:13px;line-height:1.6;margin:8px 0 24px;max-width:34ch}
+label{font-size:12px;font-weight:600;margin:0 0 9px}
+.trigger,.opt{font-size:14px;gap:12px;min-height:58px;padding:10px 12px}
+.trigger{background:#e3eee5;border:1px solid #dce7dd;border-radius:18px}
+.code{min-width:44px;height:36px;display:grid;place-items:center;font:600 12px/1 "Helvetica Neue",Arial,sans-serif;background:#ffffffb5;color:#415b48;border-radius:12px}
+.trigger:after{border-color:#687b64}
+.menu{top:calc(100% + 8px);background:#fafbf7;border:1px solid #d7e1d3;padding:6px;border-radius:20px;box-shadow:0 12px 36px #2d48331c}
+.opt{border-radius:14px;background:transparent}
+.opt:hover,.opt:focus-visible,.opt[aria-current=true]{background:#e4eddf}
+.pinhead{margin:26px 0 16px;font-size:12px;align-items:center}
+.dots{gap:10px}
+.dots i{width:12px;height:12px;border-color:#b5c3b0;background:#f0f3ed;transition:background .15s}
+.dots .filled{background:#415b48;border-color:#415b48}
+.pad{gap:10px}
+.pad button{min-height:58px;border:1px solid #ffffff80;background:#ecede5;border-radius:17px;font:500 23px/1 "Helvetica Neue",Arial,sans-serif;transition:background .15s,transform .15s}
+.pad button:nth-child(3n+2){background:#e5ede2}
+.pad button:nth-child(3n){background:#e8e6ef}
+.pad .action{font-size:12px;font-weight:600;color:#65715f;background:#f4f5ef}
+.pad button:hover{background:#dce6d6}
+.pad button:active{transform:scale(.95);background:#cadac3}
+.enter{min-height:54px;margin-top:22px;border-radius:999px;background:#344a39;font-size:14px;padding:16px 20px}
+.enter:hover{background:#263b2a}
+.enter span{font-size:20px}
+.hint{border:0;text-align:center;font-size:11px;color:#89917f;margin:18px 0 0;padding:0}
+.hint b{font-weight:600;color:#687262}
+#err{font-size:12px;line-height:1.5;margin-top:14px;color:#a44843}
+button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
+@media(min-width:700px){main{padding-top:36px}.desk{padding:32px 40px 36px}.login-title{font-size:46px}.pad button{min-height:62px}}
+@media(max-width:360px){main{padding:18px 12px 0}.desk{padding:24px 20px}.login-title{font-size:36px}.pad{gap:8px}.pad button{min-height:50px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.poster,.login-title{flex:none}
+@media(max-height:790px){
+  main{padding-top:16px}
+  .brand{margin:4px 0 14px}
+  .login-title{font-size:32px;margin-bottom:16px}
+  .desk{padding:20px 22px 24px}
+  .desk p:first-of-type{margin:6px 0 14px}
+  .pinhead{margin:16px 0 10px}
+  .pad{gap:8px}
+  .pad button{height:clamp(44px,6.8dvh,48px);min-height:44px}
+  .enter{min-height:48px;margin-top:14px;padding:12px 18px}
+  .hint{margin-top:12px}
+}
+</style>
+<main>
+  <header class="poster">
+    <div class="brand">Gong Cha <small>Kitchen</small></div>
+    <div class="poster-title">Production<span>&amp; waste.</span></div>
+    <svg class="art" viewBox="0 0 440 330" aria-hidden="true">
+      <defs>
+        <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M0 0V5" stroke="#833128" stroke-width="2"/></pattern>
+        <g id="cup"><path d="M-61 0L-44 171Q0 191 44 171L61 0Z" fill="#f8dcad" stroke="#53231f" stroke-width="3"/>
+        <path d="M26 5L16 178Q32 177 43 171L60 3Z" fill="url(#hatch)"/>
+        <path d="M-56 49Q0 65 55 49L48 122Q0 140-49 122Z" fill="#8f271f"/>
+        <text y="94" text-anchor="middle" fill="#ffebca" font-family="Georgia,serif" font-size="19" font-weight="bold">Gong Cha</text>
+        <ellipse rx="64" ry="14" fill="#fbe4bd" stroke="#53231f" stroke-width="3"/><ellipse rx="54" ry="8" fill="none" stroke="#a46c50"/>
+        <path d="M-6 -1L-2 -57L7 -56L3 0Z" fill="#f6ce97" stroke="#53231f" stroke-width="2"/></g>
+      </defs>
+      <ellipse cx="212" cy="283" rx="148" ry="12" fill="#78241c"/>
+      <use href="#cup" transform="translate(270 81) rotate(14) scale(.88)"/>
+      <use href="#cup" transform="translate(147 104) rotate(-14)"/>
+    </svg>
+    <div class="caption"><span>Kitchen notes</span><span>Gong Cha Indonesia</span></div>
+  </header>
+  <div class="login-title">Welcome back.</div>
+  <section class="desk" aria-labelledby="heading"><form novalidate>
+    <h1 id="heading">Outlet sign in.</h1>
+    <p>Choose your outlet and enter the PIN to start logging today’s batches.</p>
+    <label for="outlet">Outlet</label><div class="picker">
+      <button type="button" class="trigger" id="outlet" aria-expanded="false" aria-controls="menu"><span class="code"></span><span id="store"></span></button>
+      <div class="menu" id="menu" hidden></div>
     </div>
-  </dialog>
-
-  <!-- History Log Modal -->
-  <dialog id="historyDialog" closedby="any" aria-labelledby="historyTitle">
-    <div class="sheet-inner">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <h1 id="historyTitle">Riwayat Input Tanggal Ini</h1>
-        <p class="sheet-subtitle" id="historySubtitle"></p>
-      </div>
-      <div class="review-list" id="historyList"></div>
-      <form method="dialog">
-        <button type="submit" value="close" class="btn-secondary" style="width:100%" autofocus>Tutup</button>
-      </form>
-    </div>
-  </dialog>
-
-  <!-- SKU Detail Breakdown Modal -->
-  <dialog id="skuDetailDialog" closedby="any" aria-labelledby="skuDetailTitle">
-    <div class="sheet-inner">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <h1 id="skuDetailTitle">Detail SKU</h1>
-        <p class="sheet-subtitle" id="skuDetailSubtitle"></p>
-      </div>
-      <div class="review-list" id="skuDetailList"></div>
-      <form method="dialog">
-        <button type="submit" value="close" class="btn-secondary" style="width:100%" autofocus>Tutup</button>
-      </form>
-    </div>
-  </dialog>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script>
-    const API_BASE = "http://130.162.193.104:5678/webhook";
-    const SKUS = [
-      { row: 10, name: "GREEN TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "gt green tea" },
-      { row: 11, name: "BLACK TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "bt black tea" },
-      { row: 12, name: "OOLONG TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "ot oolong" },
-      { row: 13, name: "OOLONG TEA LOKAL BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "ot local ot lokal" },
-      { row: 14, name: "ALISAN TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "at alisan" },
-      { row: 15, name: "MILK TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "mt milk tea" },
-      { row: 16, name: "MILK TEA BASE LOKAL", uom: "GR", cat: "Tea Base", step: 10, aliases: "mt local mt lokal" },
-      { row: 17, name: "EARL GREY MILK TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "egmt earl grey mt" },
-      { row: 18, name: "EARL GREY TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "egt earl grey" },
-      { row: 24, name: "GREEN TEA LOKAL BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "gt local gt lokal" },
-      { row: 25, name: "BLACK TEA BASE LOKAL", uom: "GR", cat: "Tea Base", step: 10, aliases: "bt local bt lokal" },
-      { row: 26, name: "EARL GREY MILK TEA LOKAL BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "egmt local egmt lokal" },
-      { row: 27, name: "EARL GREY TEA LOKAL BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "egt local egt lokal" },
-
-      { row: 19, name: "WINTER MELON BASE", uom: "ML", cat: "Coffee & Syrup", step: 100, aliases: "wm wintermelon syrup" },
-      { row: 20, name: "HONEY BASE", uom: "ML", cat: "Coffee & Syrup", step: 100, aliases: "hn honey madu" },
-      { row: 21, name: "MILK COFFEE BASE", uom: "GR", cat: "Coffee & Syrup", step: 10, aliases: "mc milk coffee kopi susu" },
-      { row: 22, name: "BLACK COFFEE BASE", uom: "GR", cat: "Coffee & Syrup", step: 10, aliases: "bc black coffee kopi hitam" },
-      { row: 28, name: "MILK COFFEE BERAGAM BASE", uom: "GR", cat: "Coffee & Syrup", step: 10, aliases: "mcb mc beragam" },
-
-      { row: 32, name: "PEARL BASE", uom: "KG", cat: "Toppings & Foam", step: 0.2, aliases: "pr pearl boba" },
-      { row: 39, name: "MINI PEARL BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "mp mini pearl" },
-      { row: 30, name: "AI YU BASE", uom: "GR", cat: "Toppings & Foam", step: 10, aliases: "ay aiyu jelly jely" },
-      { row: 29, name: "HERBAL JELLY BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "hj herbal grass jelly cincau" },
-      { row: 31, name: "PUDDING BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "pd pudding puding" },
-      { row: 37, name: "CHEESE CAKE PUDDING", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "ccp cheesecake" },
-      { row: 33, name: "MILK FOAM BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "mf milk foam hscp" },
-      { row: 36, name: "CHEESE FOAM BASE", uom: "GR", cat: "Toppings & Foam", step: 10, aliases: "cf cheese foam" },
-      { row: 34, name: "PISTACHIO MILK FOAM BASE", uom: "GR", cat: "Toppings & Foam", step: 20, aliases: "pmf pistachio" },
-      { row: 35, name: "BANANA FOAM BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "bf banana pisang" },
-      { row: 38, name: "COFFEE MILK FOAM BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "cmf coffee foam" },
-      { row: 40, name: "PEACH YOGHURT BASE", uom: "ML", cat: "Toppings & Foam", step: 50, aliases: "py peach yogurt" },
-      { row: 41, name: "LYCHYEE BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "ly lychee leci" }
-    ];
-
-    const CATEGORIES = ["Semua", "Sudah Tercatat", "Draft", "Tea Base", "Toppings & Foam", "Coffee & Syrup"];
-
-    // Simulated Sheet State per Date (pre-seeded with morning shift example so user immediately sees accumulation!)
-    const state = {
-      mode: "produksi", // produksi | waste
-      op: "add",        // add | reduce | modify
-      category: "Semua",
-      search: "",
-      sheetTotals: {},  // { [date]: { produksi: { [sku]: num }, waste: { [sku]: num } } }
-      drafts: { produksi: {}, waste: {} },
-      logs: {}          // { [date]: [ { time, mode, op, summary } ] }
-    };
-
-    function round2(n) {
-      return Math.round(n * 100) / 100;
-    }
-
-    function activeDate() {
-      return document.getElementById("reportDate").value;
-    }
-
-    function ensureDateStore(d) {
-      if (!state.sheetTotals[d]) {
-        state.sheetTotals[d] = {
-          produksi: { "PEARL BASE": 0.8, "GREEN TEA LOKAL BASE": 60, "BLACK TEA BASE LOKAL": 70 },
-          waste: { "PEARL BASE": 0.2 }
-        };
-        state.logs[d] = [
-          { time: "10:15", mode: "Produksi", op: "+ Tambah", detail: "PEARL BASE (+0.8 → 0.8 KG), GREEN TEA LOKAL (+60 → 60 GR)" },
-          { time: "13:40", mode: "Produksi", op: "+ Tambah", detail: "BLACK TEA BASE LOKAL (+70 → 70 GR)" }
-        ];
-      }
-    }
-
-    function initSmartDate() {
-      const now = new Date();
-      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      const dateEl = document.getElementById("reportDate");
-      dateEl.max = todayStr;
-
-      if (now.getHours() < 18) {
-        const yest = new Date(now.getTime() - 86400000);
-        dateEl.value = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, "0")}-${String(yest.getDate()).padStart(2, "0")}`;
-      } else {
-        dateEl.value = todayStr;
-      }
-      ensureDateStore(dateEl.value);
-    }
-
-    function getRecorded(skuName) {
-      const d = activeDate();
-      ensureDateStore(d);
-      return Number(state.sheetTotals[d][state.mode][skuName]) || 0;
-    }
-
-    function calcResult(current, delta, op) {
-      const val = Number(delta) || 0;
-      if (op === "add") return round2(current + val);
-      if (op === "reduce") return round2(Math.max(0, current - val));
-      return round2(val); // modify (set exact)
-    }
-
-    function getUom(sku) {
-      return state.mode === "waste" && sku.uom === "GR" && sku.cat === "Tea Base" ? "ML" : sku.uom;
-    }
-
-    function getDraftEntries() {
-      const draftMap = state.drafts[state.mode];
-      return SKUS.filter(s => {
-        const raw = draftMap[s.name];
-        if (raw === undefined || raw === "") return false;
-        return state.op === "modify" ? Number(raw) >= 0 : Number(raw) > 0;
-      }).map(s => {
-        const current = getRecorded(s.name);
-        const inputVal = Number(draftMap[s.name]);
-        const nextTotal = calcResult(current, inputVal, state.op);
-        return { ...s, current, inputVal, nextTotal, displayUom: getUom(s) };
-      });
-    }
-
-    function renderChips() {
-      const d = activeDate();
-      ensureDateStore(d);
-      const recCount = SKUS.filter(s => getRecorded(s.name) > 0).length;
-      const draftCount = getDraftEntries().length;
-
-      document.getElementById("chipsBar").innerHTML = CATEGORIES.map(cat => {
-        let label = cat;
-        if (cat === "Sudah Tercatat") label = `Tercatat (${recCount})`;
-        if (cat === "Draft") label = `Draft (${draftCount})`;
-        return `<button type="button" class="chip" data-cat="${cat}" aria-pressed="${state.category === cat}">${label}</button>`;
-      }).join("");
-
-      document.getElementById("historyBadge").textContent = (state.logs[d] || []).length;
-    }
-
-    function renderList() {
-      const listEl = document.getElementById("skuList");
-      const draftMap = state.drafts[state.mode];
-      const q = state.search.trim().toLowerCase();
-
-      const filtered = SKUS.filter(sku => {
-        const rec = getRecorded(sku.name);
-        const hasDraft = draftMap[sku.name] !== undefined && draftMap[sku.name] !== "";
-        if (state.category === "Sudah Tercatat" && !(rec > 0)) return false;
-        if (state.category === "Draft" && !hasDraft) return false;
-        if (!["Semua", "Sudah Tercatat", "Draft"].includes(state.category) && sku.cat !== state.category) return false;
-        if (q) return sku.name.toLowerCase().includes(q) || sku.aliases.includes(q);
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `
-          <div class="empty-state">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5l1 3h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3l1-3Z"/><path d="m9 13 2 2 4-4"/></svg>
-            <div><strong>Tidak ada SKU di filter ini.</strong><br/>Coba kategori lain atau hapus pencarian.</div>
-          </div>`;
-        return;
-      }
-
-      const opSign = state.op === "add" ? "+" : state.op === "reduce" ? "−" : "=";
-
-      listEl.innerHTML = filtered.map((sku, i) => {
-        const rec = getRecorded(sku.name);
-        const rawDraft = draftMap[sku.name] ?? "";
-        const hasDraft = rawDraft !== "" && (state.op === "modify" ? Number(rawDraft) >= 0 : Number(rawDraft) > 0);
-        const uom = getUom(sku);
-        const nextTotal = hasDraft ? calcResult(rec, rawDraft, state.op) : rec;
-
-        let previewHtml = "";
-        if (hasDraft) {
-          if (state.op === "modify") {
-            previewHtml = `<div class="preview-delta">ditimpa, tadinya ${rec} ${uom}</div>`;
-          } else {
-            previewHtml = `<div class="preview-delta">${opSign} ${Number(rawDraft)} ${uom}</div>`;
-          }
-        }
-
-        const head = i === 0 || filtered[i - 1].cat !== sku.cat
-          ? `<h3 class="cat-head"><span>${sku.cat}</span><span>${filtered.filter(s => s.cat === sku.cat).length} SKU</span></h3>`
-          : "";
-
-        return head + `
-          <div class="sku-card ${rec > 0 ? "has-recorded" : ""} ${hasDraft ? "has-draft" : ""}" data-sku="${sku.name}">
-            <div class="sku-info">
-              <h2 class="sku-name">${sku.name}</h2>
-              ${previewHtml}
-            </div>
-            <div class="qty-control">
-              <button type="button" class="step-btn minus" data-action="minus" data-sku="${sku.name}" aria-label="Kurangi input">−</button>
-              <input
-                type="text"
-                inputmode="decimal"
-                class="qty-input"
-                placeholder="0"
-                value="${rawDraft}"
-                data-sku="${sku.name}"
-                aria-label="Input ${sku.name}"
-              />
-              <button type="button" class="step-btn plus" data-action="plus" data-sku="${sku.name}" aria-label="Tambah input">+</button>
-            </div>
-            <div class="saldo ${!hasDraft && !(rec > 0) ? "is-empty" : ""}">
-              <span class="saldo-old">${hasDraft ? rec : ""}</span>
-              <span class="saldo-val">${hasDraft ? nextTotal : (rec > 0 ? rec : "—")}</span>
-              <i class="saldo-uom">${uom}</i>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function updateSummary() {
-      const drafts = getDraftEntries();
-      document.getElementById("draftCountText").textContent = `${drafts.length} SKU diubah`;
-      const opText =
-        state.op === "add" ? "+ Tambah ke saldo" :
-        state.op === "reduce" ? "− Kurangi dari saldo" :
-        "= Timpa saldo";
-      document.getElementById("opSubText").textContent = opText;
-      document.getElementById("reviewBtn").disabled = drafts.length === 0;
-    }
-
-    function renderAll() {
-      renderChips();
-      renderList();
-      updateSummary();
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2600);
-    }
-
-    // Mode & Operation Switchers
-    document.getElementById("btnProduksi").addEventListener("click", () => {
-      state.mode = "produksi";
-      document.getElementById("appShell").dataset.mode = "produksi";
-      document.getElementById("btnProduksi").setAttribute("aria-pressed", "true");
-      document.getElementById("btnWaste").setAttribute("aria-pressed", "false");
-      renderAll();
-    });
-
-    document.getElementById("btnWaste").addEventListener("click", () => {
-      state.mode = "waste";
-      document.getElementById("appShell").dataset.mode = "waste";
-      document.getElementById("btnWaste").setAttribute("aria-pressed", "true");
-      document.getElementById("btnProduksi").setAttribute("aria-pressed", "false");
-      renderAll();
-    });
-
-    document.getElementById("opBar").addEventListener("click", (e) => {
-      const btn = e.target.closest(".op-btn");
-      if (!btn) return;
-      state.op = btn.dataset.opVal;
-      document.getElementById("appShell").dataset.op = state.op;
-      document.querySelectorAll(".op-btn").forEach(b => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
-      renderAll();
-    });
-
-    document.getElementById("reportDate").addEventListener("change", () => {
-      ensureDateStore(activeDate());
-      renderAll();
-    });
-
-    // Search & Filter
-    const searchInput = document.getElementById("searchInput");
-    const clearSearch = document.getElementById("clearSearch");
-
-    searchInput.addEventListener("input", (e) => {
-      state.search = e.target.value;
-      clearSearch.classList.toggle("visible", state.search.length > 0);
-      renderList();
-    });
-
-    clearSearch.addEventListener("click", () => {
-      state.search = "";
-      searchInput.value = "";
-      clearSearch.classList.remove("visible");
-      renderList();
-    });
-
-    document.getElementById("chipsBar").addEventListener("click", (e) => {
-      const btn = e.target.closest(".chip");
-      if (!btn) return;
-      state.category = btn.dataset.cat;
-      renderAll();
-    });
-
-    // Stepper & Typing
-    document.getElementById("skuList").addEventListener("click", (e) => {
-      const btn = e.target.closest(".step-btn");
-      if (!btn) return;
-      const skuName = btn.dataset.sku;
-      const skuObj = SKUS.find(s => s.name === skuName);
-      if (!skuObj) return;
-
-      const draftMap = state.drafts[state.mode];
-      const base = draftMap[skuName] === undefined || draftMap[skuName] === ""
-        ? (state.op === "modify" ? getRecorded(skuName) : 0)
-        : Number(draftMap[skuName]);
-
-      const delta = btn.dataset.action === "plus" ? skuObj.step : -skuObj.step;
-      const next = round2(Math.max(0, base + delta));
-
-      if (next === 0 && state.op !== "modify") delete draftMap[skuName];
-      else draftMap[skuName] = next;
-
-      renderAll();
-    });
-
-    document.getElementById("skuList").addEventListener("input", (e) => {
-      const input = e.target.closest(".qty-input");
-      if (!input) return;
-      const skuName = input.dataset.sku;
-      const normalized = input.value.replace(",", ".").replace(/[^0-9.]/g, "");
-      const draftMap = state.drafts[state.mode];
-
-      if (normalized === "" || (Number(normalized) === 0 && state.op !== "modify")) {
-        delete draftMap[skuName];
-      } else {
-        draftMap[skuName] = normalized;
-      }
-      renderChips();
-      updateSummary();
-      // Update inline preview without losing cursor focus
-      const card = input.closest(".sku-card");
-      const skuObj = SKUS.find(s => s.name === skuName);
-      const rec = getRecorded(skuName);
-      const uom = getUom(skuObj);
-      const hasDraft = draftMap[skuName] !== undefined;
-      card.classList.toggle("has-draft", hasDraft);
-      card.querySelector(".saldo").classList.toggle("is-empty", !hasDraft && !(rec > 0));
-      card.querySelector(".saldo-old").textContent = hasDraft ? rec : "";
-      card.querySelector(".saldo-val").textContent = hasDraft ? calcResult(rec, normalized, state.op) : (rec > 0 ? rec : "—");
-      let prevEl = card.querySelector(".preview-delta");
-      if (hasDraft) {
-        const nextTotal = calcResult(rec, normalized, state.op);
-        const opSign = state.op === "add" ? "+" : state.op === "reduce" ? "−" : "=";
-        const txt = state.op === "modify"
-          ? `ditimpa, tadinya ${rec} ${uom}`
-          : `${opSign} ${Number(normalized)} ${uom}`;
-        if (!prevEl) {
-          prevEl = document.createElement("div");
-          prevEl.className = "preview-delta";
-          card.querySelector(".sku-info").appendChild(prevEl);
-        }
-        prevEl.textContent = txt;
-      } else if (prevEl) {
-        prevEl.remove();
-      }
-    });
-
-    document.getElementById("resetDraftBtn").addEventListener("click", () => {
-      state.drafts[state.mode] = {};
-      renderAll();
-      showToast("Draft dibatalkan");
-    });
-
-    // Light dismiss fallback for Safari
-    function wireLightDismiss(dialog) {
-      if (!("closedBy" in HTMLDialogElement.prototype)) {
-        const outside = (e, d) => {
-          const r = d.getBoundingClientRect();
-          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-        };
-        let pressedOutside = false;
-        dialog.addEventListener("pointerdown", (e) => { pressedOutside = outside(e, dialog); });
-        dialog.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
-      }
-    }
-
-    const reviewDialog = document.getElementById("reviewDialog");
-    const historyDialog = document.getElementById("historyDialog");
-    const skuDetailDialog = document.getElementById("skuDetailDialog");
-    wireLightDismiss(reviewDialog);
-    wireLightDismiss(historyDialog);
-    wireLightDismiss(skuDetailDialog);
-
-    // Fetch live state from n8n VM Oracle
-    async function syncFromServer(dateStr) {
-      try {
-        const res = await fetch(`${API_BASE}/prod-waste-state?date=${dateStr}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data && data.totals) {
-          state.sheetTotals[dateStr] = data.totals;
-          state.logs[dateStr] = (data.logs || []).map(l => ({
-            time: (l.timestamp || "").slice(11, 16),
-            mode: l.type === "waste" ? "Waste" : "Produksi",
-            op: l.op === "add" ? "+ Tambah" : l.op === "reduce" ? "− Kurangi" : "= Set Total",
-            sku: l.sku,
-            qty: l.qty,
-            uom: l.uom,
-            prev: l.prev,
-            next: l.next,
-            detail: `${l.sku} (${l.op === "add" ? "+" : l.op === "reduce" ? "−" : "="}${l.qty} → ${l.next} ${l.uom})`
-          }));
-          renderAll();
-        }
-      } catch (_) {
-        // Fallback silently to local state if offline
-      }
-    }
-
-    // Tap SKU info to view timestamped breakdown for that SKU
-    document.getElementById("skuList").addEventListener("click", (e) => {
-      const info = e.target.closest(".sku-info");
-      if (!info) return;
-      const card = info.closest(".sku-card");
-      const skuName = card.dataset.sku;
-      const d = activeDate();
-      const modeLabel = state.mode === "produksi" ? "Produksi" : "Waste";
-      const rec = getRecorded(skuName);
-      const skuObj = SKUS.find(s => s.name === skuName);
-      const uom = getUom(skuObj);
-
-      document.getElementById("skuDetailTitle").textContent = skuName;
-      document.getElementById("skuDetailSubtitle").textContent = `${modeLabel} • ${d} • Total: ${rec} ${uom}`;
-
-      const skuLogs = (state.logs[d] || []).filter(l => l.mode === modeLabel && (!l.sku || l.sku === skuName));
-      document.getElementById("skuDetailList").innerHTML = skuLogs.length === 0
-        ? `<div class="empty-state">Belum ada riwayat ${modeLabel.toLowerCase()} untuk SKU ini.</div>`
-        : skuLogs.map(l => `
-          <div class="review-row">
-            <div>
-              <strong>${l.time || "-"}</strong>
-              <small style="display:block;color:var(--text-secondary)">${l.op}</small>
-            </div>
-            <div class="review-math">
-              <strong>${l.next !== undefined ? `${l.next} ${l.uom || uom}` : l.detail}</strong>
-              ${l.qty !== undefined ? `<small>Input: ${l.qty} ${l.uom || uom}</small>` : ""}
-            </div>
-          </div>
-        `).join("");
-
-      skuDetailDialog.showModal();
-    });
-
-    document.getElementById("reviewBtn").addEventListener("click", () => {
-      const drafts = getDraftEntries();
-      if (drafts.length === 0) return;
-
-      const opLabel = state.op === "add" ? "+ TAMBAH BATCH" : state.op === "reduce" ? "− KURANGI" : "= SET TOTAL";
-      const modeLabel = state.mode.toUpperCase();
-      document.getElementById("reviewSubtitle").textContent = `${modeLabel} • ${opLabel} • Tanggal ${activeDate()}`;
-
-      const opSign = state.op === "add" ? "+" : state.op === "reduce" ? "−" : "=";
-      document.getElementById("reviewList").innerHTML = drafts.map(d => `
-        <div class="review-row">
-          <span><strong>${d.name}</strong></span>
-          <div class="review-math">
-            <strong>${d.nextTotal} ${d.displayUom}</strong>
-            <small>${state.op === "modify" ? `Sebelumnya ${d.current}` : `${d.current} ${opSign} ${d.inputVal}`} ${d.displayUom}</small>
-          </div>
-        </div>
-      `).join("");
-
-      reviewDialog.showModal();
-    });
-
-    document.getElementById("confirmSendBtn").addEventListener("click", () => {
-      const d = activeDate();
-      const drafts = getDraftEntries();
-      const opLabel = state.op === "add" ? "+ Tambah" : state.op === "reduce" ? "− Kurangi" : "= Set Total";
-      const opSign = state.op === "add" ? "+" : state.op === "reduce" ? "−" : "=";
-
-      // Apply to simulated Sheet totals
-      drafts.forEach(item => {
-        if (item.nextTotal <= 0) delete state.sheetTotals[d][state.mode][item.name];
-        else state.sheetTotals[d][state.mode][item.name] = item.nextTotal;
-      });
-
-      // Record in Activity Log
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-      state.logs[d].unshift({
-        time: timeStr,
-        mode: state.mode === "produksi" ? "Produksi" : "Waste",
-        op: opLabel,
-        detail: drafts.map(i => `${i.name} (${opSign}${i.inputVal} → ${i.nextTotal} ${i.displayUom})`).join(", ")
-      });
-
-      state.drafts[state.mode] = {};
-      reviewDialog.close();
-      renderAll();
-      showToast("Tersimpan ke Sheet");
-    });
-
-    document.getElementById("openHistoryBtn").addEventListener("click", () => {
-      const d = activeDate();
-      ensureDateStore(d);
-      const logs = state.logs[d] || [];
-      document.getElementById("historySubtitle").textContent = `Tanggal ${d} • ${logs.length} aktivitas`;
-      document.getElementById("historyList").innerHTML = logs.length === 0
-        ? `<div class="empty-state">Belum ada riwayat pada tanggal ini.</div>`
-        : logs.map(l => `
-          <div class="review-row" style="align-items:flex-start; flex-direction:column; gap:3px;">
-            <div style="font-size:11.5px; color:var(--text-secondary); font-weight:600;">${l.time} • ${l.mode} • ${l.op}</div>
-            <div style="font-size:12.5px; font-weight:600;">${l.detail}</div>
-          </div>
-        `).join("");
-      historyDialog.showModal();
-    });
-
-    initSmartDate();
-    const route = new URLSearchParams(location.search);
-    const reportDate = document.getElementById("reportDate");
-    const chosenDate = route.get("date");
-    if (/^\d{4}-\d{2}-\d{2}$/.test(chosenDate) && chosenDate <= reportDate.max) {
-      reportDate.value = chosenDate;
-      if (!reportDate.value) initSmartDate();
-      ensureDateStore(activeDate());
-    }
-    const outletCode = localStorage.getItem("gc_outlet");
-    if (outletCode) document.querySelector(".brand-title h1").textContent = `Gong Cha ${outletCode}`;
-    if (route.get("view") === "waste") document.getElementById("btnWaste").click();
-    renderAll();
-    if (route.get("view") === "history") document.getElementById("openHistoryBtn").click();
-    syncFromServer(activeDate());
-  </script>
-</body>
+    <div class="pinhead"><span id="pinlabel">Access PIN</span><span class="dots" role="status" aria-live="polite"><i></i><i></i><i></i><i></i></span></div>
+    <div class="pad" role="group" aria-labelledby="pinlabel"></div>
+    <p id="err" role="alert"></p>
+    <button class="enter">Enter outlet <span aria-hidden="true">&rarr;</span></button>
+  </form></section>
+</main>
+<script src="assets/session.js"></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+<script>
+const $=s=>document.querySelector(s);
+const form=$('form'), trigger=$('#outlet'), menu=$('#menu'), pad=$('.pad'), err=$('#err');
+const stores={PM:'Pakuwon Mall Surabaya',TP6:'Tunjungan Plaza 6',CP:'Central Park',LSA:'Lotte Shopping Avenue'};
+let selected='TP6', pin='';
+try{const last=localStorage.getItem('gc_outlet');if(Object.hasOwn(stores,last))selected=last}catch{}
+function choose(code){
+  selected=code;trigger.firstElementChild.textContent=code;$('#store').textContent=stores[code];
+  trigger.setAttribute('aria-label','Outlet: '+stores[code]);
+  for(const opt of menu.children)opt.setAttribute('aria-current',String(opt.dataset.code===code));
+}
+function toggle(open,restore=false){
+  menu.hidden=!open;trigger.setAttribute('aria-expanded',String(open));
+  if(open)menu.querySelector('[aria-current=true]').focus();else if(restore)trigger.focus();
+}
+for(const [code,name] of Object.entries(stores)){
+  const opt=document.createElement('button');opt.type='button';opt.className='opt';opt.dataset.code=code;
+  const badge=document.createElement('span');badge.className='code';badge.textContent=code;opt.append(badge,name);
+  opt.onclick=()=>{choose(code);toggle(false,true)};menu.append(opt);
+}
+choose(selected);trigger.onclick=()=>toggle(menu.hidden);
+trigger.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();toggle(true)}};
+menu.onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();toggle(false,true);return}
+  const items=[...menu.children],i=items.indexOf(document.activeElement);
+  const next={ArrowDown:(i+1)%items.length,ArrowUp:(i+items.length-1)%items.length,Home:0,End:items.length-1}[e.key];
+  if(next!==undefined){e.preventDefault();items[next].focus()}
+};
+for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{if(!menu.hidden&&!e.target.closest('.picker'))toggle(false)});
+function render(){
+  [...$('.dots').children].forEach((dot,i)=>dot.classList.toggle('filled',i<pin.length));
+  $('.dots').setAttribute('aria-label',pin.length+' of 4 digits entered');
+}
+function press(key){
+  if(key==='Clear')pin='';else if(key==='Del')pin=pin.slice(0,-1);else if(pin.length<4)pin+=key;
+  err.textContent='';render();
+}
+for(const key of [...'123456789','Clear','0','Del']){
+  const b=document.createElement('button');b.type='button';b.textContent=key;
+  if(key.length>1){b.className='action';b.setAttribute('aria-label',key==='Clear'?'Clear PIN':'Delete last digit')}
+  b.onclick=()=>press(key);pad.append(b);
+}
+render();
+document.addEventListener('keydown',e=>{
+  if(!menu.hidden||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/^\d$/.test(e.key)||e.key==='Backspace'){e.preventDefault();press(e.key==='Backspace'?'Del':e.key)}
+  else if(e.key==='Enter'&&document.activeElement===document.body){e.preventDefault();form.requestSubmit()}
+});
+form.onsubmit=async e=>{
+  e.preventDefault();
+  if(pin.length<4){err.textContent='Enter your 4-digit PIN.';return}
+  const enter=e.target.querySelector('.enter');
+  enter.disabled=true;
+  try{
+    await gcLogin(selected,pin);
+  }catch(ex){
+    err.textContent=ex.message==='Failed to fetch'?'Cannot reach the server. Check your connection and try again.':(ex.message||'Incorrect PIN. Re-enter the 4-digit PIN.');
+    pin='';render();enter.disabled=false;return;
+  }
+  document.body.classList.add('leaving');setTimeout(()=>{location.href='dashboard.html'},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
+};
+window.addEventListener('pageshow',()=>document.body.classList.remove('leaving'));
+</script>
 </html>

@@ -1,7 +1,7 @@
-// Klien sinkronisasi n8n dengan outbox queue tahan-gagal.
-// Endpoint relatif ke origin yang sama — API key diinjeksikan oleh reverse proxy
-// (header X-API-Key di server), sehingga tidak ada kredensial di bundle ini.
-// WebView (Capacitor) / LAN preview pakai absolute URL; saat diserve dari domain pakai path relatif.
+// n8n sync client with a failure-proof outbox queue.
+// Endpoint relative to the same origin — the API key is injected by the reverse proxy
+// (X-API-Key header on the server), so this bundle holds no credentials.
+// Capacitor WebView / LAN preview uses an absolute URL; domain hosting uses a relative path.
 const N8N_API = (location.hostname === "kitchen.gongcha-id.app")
   ? "/webhook"
   : "https://kitchen.gongcha-id.app/webhook";
@@ -18,8 +18,8 @@ function outboxSize() { return outboxLoad().length; }
 
 let outboxFlushing = false;
 
-// Terima payload POST yang sudah lengkap (tanpa key — diisi proxy).
-// Kembalikan Promise<boolean> berhasil tersimpan di server.
+// Accepts a complete POST payload (no key — injected by the proxy).
+// Resolves Promise<boolean> — true when saved on the server.
 async function n8nPost(path, body) {
   const res = await fetch(`${N8N_API}${path}`, {
     method: "POST",
@@ -30,7 +30,7 @@ async function n8nPost(path, body) {
   return true;
 }
 
-// Antrekan satu operasi submit; langsung coba kirim, kalau gagal disimpan.
+// Queue one submit operation; tries to send immediately, persisted on failure.
 async function n8nSubmit(body) {
   try {
     await n8nPost("/prod-waste-submit", body);
@@ -45,7 +45,7 @@ async function n8nSubmit(body) {
   }
 }
 
-// Kirim ulang semua antrean secara berurutan. Berhenti di kegagalan pertama.
+// Resend every queued item in order. Stops at the first failure.
 async function outboxFlush() {
   if (outboxFlushing) return;
   outboxFlushing = true;

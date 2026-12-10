@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -185,39 +185,39 @@ button.ranking:active{transform:scale(.98)}
 <div class="dashboard-top">
 <p class="greeting"></p>
 <div class="top-actions">
-<button type="button" class="refresh" aria-label="Muat ulang data dari server" title="Muat ulang data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span>Refresh</span></button>
-<button type="button" class="logout" aria-label="Keluar dari outlet" title="Keluar dari outlet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M8 12h13"/></svg><span>Exit</span></button>
+<button type="button" class="refresh" aria-label="Refresh server data" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span>Refresh</span></button>
+<button type="button" class="logout" aria-label="Exit outlet" title="Exit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M8 12h13"/></svg><span>Exit</span></button>
 </div>
 </div>
-<div class="date-window"><div class="dates" role="group" aria-label="Tanggal laporan"></div><button class="jump" hidden>Today →</button></div>
+<div class="date-window"><div class="dates" role="group" aria-label="Report date"></div><button class="jump" hidden>Today →</button></div>
 <h1>Dashboard</h1>
 </header>
-<section class="sheet" aria-label="Ringkasan outlet">
+<section class="sheet" aria-label="Outlet summary">
 <div class="bento-scroll"><div class="bento">
 <a class="tile go" href="production.html" data-page="production">Production <span class="go-mark" aria-hidden="true">+</span></a>
 <a class="tile go waste" href="waste.html" data-page="waste">Waste <span class="go-mark trash" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg></span></a>
-<section class="tile recap-tile" aria-label="Rekap Akumulasi SKU">
+<section class="tile recap-tile" aria-label="SKU Summary">
   <div class="recap-head">
-    <h2>Rekap Akumulasi SKU</h2>
-    <div class="seg-switch" role="tablist" aria-label="Mode rekap">
-      <button type="button" role="tab" data-tab="production" aria-selected="true">Produksi</button>
-      <button type="button" role="tab" data-tab="waste" aria-selected="false">Sisa / Waste</button>
+    <h2>SKU Summary</h2>
+    <div class="seg-switch" role="tablist" aria-label="Summary mode">
+      <button type="button" role="tab" data-tab="production" aria-selected="true">Production</button>
+      <button type="button" role="tab" data-tab="waste" aria-selected="false">Waste</button>
     </div>
   </div>
   <div class="recap-list" id="recap-list" aria-live="polite"></div>
 </section>
 <button type="button" class="tile ranking waste" data-ranking="both" aria-haspopup="dialog"><strong>Top 3 Production and Waste</strong><span>Open</span></button>
-<section class="tile status" id="server-status" data-state="checking"><div><h2>Status server</h2><p id="status-detail">Menghubungi n8n di Oracle VM…</p></div><div class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking</span></div></section>
+<section class="tile status" id="server-status" data-state="checking"><div><h2>Server Status</h2><p id="status-detail">Connecting…</p></div><div class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking</span></div></section>
 </div></div>
 </section>
 </main>
 <dialog class="logout-dialog" aria-labelledby="logout-title" aria-describedby="logout-description">
-<h2 id="logout-title">Keluar dari outlet?</h2>
-<p id="logout-description">Kamu akan kembali ke halaman login. Catatan produksi dan waste yang tersimpan di browser ini tetap tersedia.</p>
-<div class="logout-actions"><button class="cancel-logout" autofocus>Batal</button><button class="confirm-logout">Keluar</button></div>
+<h2 id="logout-title">Exit this outlet?</h2>
+<p id="logout-description">You will return to the login page. Production and waste records saved on this device will remain available.</p>
+<div class="logout-actions"><button class="cancel-logout" autofocus>Cancel</button><button class="confirm-logout">Exit</button></div>
 </dialog>
 <dialog class="ranking-dialog" aria-labelledby="ranking-title">
-<div class="ranking-dialog-head"><h2 id="ranking-title">Top 3</h2><button type="button" class="ranking-close" aria-label="Tutup detail">×</button></div>
+<div class="ranking-dialog-head"><h2 id="ranking-title">Top 3</h2><button type="button" class="ranking-close" aria-label="Close details">×</button></div>
 <div class="ranking-body"><h3>Production</h3><ol id="production-top"></ol><h3>Waste</h3><ol id="waste-top"></ol></div>
 </dialog>
 </body>

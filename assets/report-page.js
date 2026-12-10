@@ -6,9 +6,9 @@ const selectedDate = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDat
 const dateKey = [selectedDate.getFullYear(), String(selectedDate.getMonth()+1).padStart(2,"0"), String(selectedDate.getDate()).padStart(2,"0")].join("-");
 const dateLabel = document.getElementById("selected-date");
 dateLabel.dateTime = dateKey;
-dateLabel.textContent = selectedDate.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+dateLabel.textContent = selectedDate.toLocaleDateString("en-US",{day:"numeric",month:"long",year:"numeric"});
 const backBtn=document.querySelector(".back");
-backBtn.href=`${params.get("from")==="dashboard"?"dashboard.html":"dashboard-fullscreen.html"}?date=${dateKey}`;
+backBtn.href=`dashboard.html?date=${dateKey}`;
 backBtn.addEventListener("click",e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   e.preventDefault();document.body.classList.add("leaving");
@@ -22,10 +22,10 @@ const outletCode = session?.outlet || localStorage.getItem("gc_outlet") || "TP6"
 const storageKey = `gc-report-v1:${outletCode}:${mode}:${dateKey}`;
 let ledger;
 try { ledger = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { ledger = {}; }
-const format = n => new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(n);
+const format = n => new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(n);
 const unit = s => mode === "waste" ? s.wasteUom : s.uom;
 document.querySelector(".sheet-heading").remove();
-document.querySelector(".sheet").setAttribute("aria-label","Daftar SKU");
+document.querySelector(".sheet").setAttribute("aria-label","SKU list");
 document.querySelector(".sheet").removeAttribute("aria-labelledby");
 const list = document.querySelector(".results");
 let expandedRow = null;
@@ -47,16 +47,16 @@ function render() {
     const row = document.createElement("li");
     row.className = "result";
     const total = entry?.total || 0;
-    const when = entry?.last ? `Last ${mode} · ${new Date(entry.last).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}` : `No ${mode} today`;
-    row.innerHTML = `<div class="number ${total>=10000?"long":""}"><b>${format(total)}</b><small>${unit(s)}</small></div><div class="sku-info"><h2 class="name">${s.name}</h2><p class="last">${when}</p></div><button class="add" aria-label="Tambah ${mode} ${s.name}">+</button>`;
+    const when = entry?.last ? `Last ${mode} · ${new Date(entry.last).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"})}` : `No ${mode} today`;
+    row.innerHTML = `<div class="number ${total>=10000?"long":""}"><b>${format(total)}</b><small>${unit(s)}</small></div><div class="sku-info"><h2 class="name">${s.name}</h2><p class="last">${when}</p></div><button class="add" aria-label="Add ${mode} ${s.name}">+</button>`;
     if (mode === "waste") {
       row.querySelector("button").innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7M14 10v7"/></svg>`;
-      row.querySelector("button").setAttribute("aria-label", `Catat waste ${s.name}`);
+      row.querySelector("button").setAttribute("aria-label", `Log waste ${s.name}`);
     }
     row.querySelector("button").onclick = () => openPad(s);
     const toggle = document.createElement("button");
     toggle.className = "sku-toggle";
-    toggle.setAttribute("aria-label",`Detail ${mode} ${s.name}`);
+    toggle.setAttribute("aria-label",`${mode} details ${s.name}`);
     toggle.setAttribute("aria-expanded","false");
     toggle.setAttribute("aria-controls",`entries-${s.id}`);
     const details = document.createElement("div");
@@ -76,18 +76,18 @@ function render() {
         quantity.textContent = `+${format(item.qty)} ${unit(s)}`;
         const time = document.createElement("time");
         time.dateTime = item.timestamp;
-        time.textContent = new Date(item.timestamp).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+        time.textContent = new Date(item.timestamp).toLocaleString("en-US",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"});
         const actions = document.createElement("div");
         actions.className = "entry-actions";
         const edit = document.createElement("button");
         edit.type = "button";
-        edit.setAttribute("aria-label",`Edit input ${format(item.qty)} ${unit(s)}`);
+        edit.setAttribute("aria-label",`Edit entry ${format(item.qty)} ${unit(s)}`);
         edit.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>`;
         edit.onclick = () => openPad(s,index);
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "delete-entry";
-        remove.setAttribute("aria-label",`Hapus input ${format(item.qty)} ${unit(s)}`);
+        remove.setAttribute("aria-label",`Delete entry ${format(item.qty)} ${unit(s)}`);
         remove.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M9 11l6 6m0-6-6 6"/></svg>`;
         remove.onclick = () => openDelete(s,index);
         actions.append(edit,remove);
@@ -97,7 +97,7 @@ function render() {
       inner.appendChild(entries);
     } else {
       const empty = document.createElement("p");
-      empty.textContent = entry?.total ? "Rincian input lama belum tersedia." : `No ${mode} today`;
+      empty.textContent = entry?.total ? "Entry details are not available for older records." : `No ${mode} today`;
       inner.appendChild(empty);
     }
     details.appendChild(inner);
@@ -120,7 +120,7 @@ function render() {
 }
 const dialog = document.createElement("dialog");
 dialog.className = "quantity-dialog";
-dialog.innerHTML = `<header class="pad-header"><div><p>Tambah ${mode}</p><h2 id="pad-title"></h2></div><button type="button" class="dismiss" aria-label="Tutup">×</button></header><div class="quantity"><output id="amount">0</output><span id="unit"></span></div><p class="preview" aria-live="polite"></p><div class="keypad"></div><p class="pad-error" role="alert"></p><button class="save">Tambahkan</button>`;
+dialog.innerHTML = `<header class="pad-header"><div><p>Add ${mode}</p><h2 id="pad-title"></h2></div><button type="button" class="dismiss" aria-label="Close">×</button></header><div class="quantity"><output id="amount">0</output><span id="unit"></span></div><p class="preview" aria-live="polite"></p><div class="keypad"></div><p class="pad-error" role="alert"></p><button class="save">Add</button>`;
 dialog.setAttribute("aria-labelledby","pad-title");
 document.body.appendChild(dialog);
 let activeSku, digits = "", editIndex = null, pendingOversize = false;
@@ -133,7 +133,7 @@ dialog.addEventListener("cancel",e=>{e.preventDefault();dialogClose(dialog)});
 for (const key of ["1","2","3","4","5","6","7","8","9",",","0","⌫"]) {
   const button = document.createElement("button");
   button.textContent = key;
-  button.setAttribute("aria-label",key === "⌫" ? "Hapus satu digit" : key === "," ? "Desimal" : key);
+  button.setAttribute("aria-label",key === "⌫" ? "Delete one digit" : key === "," ? "Decimal" : key);
   button.onclick = () => input(key);
   dialog.querySelector(".keypad").appendChild(button);
 }
@@ -141,8 +141,8 @@ function openPad(s,index = null) {
   activeSku = s; editIndex = index;
   pendingOversize = false;
   digits = index === null ? "" : String(ledger[s.id].entries[index].qty);
-  dialog.querySelector(".pad-header p").textContent = `${index === null ? "Tambah" : "Edit"} ${mode}`;
-  dialog.querySelector(".save").textContent = index === null ? "Tambahkan" : "Simpan perubahan";
+  dialog.querySelector(".pad-header p").textContent = `${index === null ? "Add" : "Edit"} ${mode}`;
+  dialog.querySelector(".save").textContent = index === null ? "Add" : "Save changes";
   dialog.querySelector("#pad-title").textContent = s.name;
   dialog.querySelector("#unit").textContent = unit(s);
   dialog.querySelector(".pad-error").textContent = "";
@@ -174,8 +174,8 @@ dialog.querySelector(".save").onclick = () => {
   if (!(value>0)) return;
   if (value > activeSku.maxQty && !pendingOversize) {
     pendingOversize = true;
-    dialog.querySelector(".save").textContent = "Konfirmasi: tetap tambahkan";
-    dialog.querySelector(".pad-error").textContent = `Melebihi batas batch normal ${format(activeSku.maxQty)} ${unit(activeSku)} — klik lagi untuk konfirmasi`;
+    dialog.querySelector(".save").textContent = "Confirm: add anyway";
+    dialog.querySelector(".pad-error").textContent = `Exceeds normal batch limit of ${format(activeSku.maxQty)} ${unit(activeSku)} — tap again to confirm`;
     return;
   }
   pendingOversize = false;
@@ -189,7 +189,7 @@ dialog.querySelector(".save").onclick = () => {
   else entries[editIndex] = {...entries[editIndex],qty:value,updatedAt:timestamp};
   const next = {...ledger,[activeSku.id]:{total,last:entries.at(-1)?.timestamp || null,entries}};
   try { localStorage.setItem(storageKey,JSON.stringify(next)); }
-  catch { dialog.querySelector(".pad-error").textContent = "Penyimpanan gagal. Coba lagi."; return; }
+  catch { dialog.querySelector(".pad-error").textContent = "Save failed. Try again."; return; }
   ledger = next;
   dialogClose(dialog);
   render();
@@ -206,7 +206,7 @@ const deleteDialog = document.createElement("dialog");
 deleteDialog.className = "delete-dialog";
 deleteDialog.setAttribute("aria-labelledby","delete-title");
 deleteDialog.setAttribute("aria-describedby","delete-description");
-deleteDialog.innerHTML = `<div class="delete-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M9 11l6 6m0-6-6 6"/></svg></div><h2 id="delete-title">Hapus input ini?</h2><p id="delete-description">Hanya input ini yang dihapus. Total akumulasi akan berkurang sesuai qty berikut.</p><div class="delete-summary"><h3></h3><dl></dl></div><p class="delete-note">Input yang dihapus tidak dapat dikembalikan.</p><p class="delete-error" role="alert"></p><div class="delete-buttons"><button class="cancel-delete" autofocus>Batal</button><button class="confirm-delete">Hapus input</button></div>`;
+deleteDialog.innerHTML = `<div class="delete-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M9 11l6 6m0-6-6 6"/></svg></div><h2 id="delete-title">Delete this entry?</h2><p id="delete-description">Only this entry will be removed. The accumulated total decreases by the quantity below.</p><div class="delete-summary"><h3></h3><dl></dl></div><p class="delete-note">Deleted entries cannot be restored.</p><p class="delete-error" role="alert"></p><div class="delete-buttons"><button class="cancel-delete" autofocus>Cancel</button><button class="confirm-delete">Delete entry</button></div>`;
 document.body.appendChild(deleteDialog);
 deleteDialog.addEventListener("cancel",e=>{e.preventDefault();dialogClose(deleteDialog)});
 let pendingDelete = null;
@@ -215,10 +215,10 @@ function openDelete(s,index) {
   const entry = ledger[s.id], item = entry.entries[index];
   deleteDialog.querySelector("h3").textContent = s.name;
   const values = [
-    ["Tanggal laporan",dateLabel.textContent],
-    ["Waktu input",new Date(item.timestamp).toLocaleString("id-ID",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})],
-    ["Qty dihapus",`${format(item.qty)} ${unit(s)}`],
-    ["Total setelah hapus",`${format(entry.total)} → ${format(Math.max(0,Math.round((entry.total-item.qty)*100)/100))} ${unit(s)}`]
+    ["Report date",dateLabel.textContent],
+    ["Entry time",new Date(item.timestamp).toLocaleString("en-US",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})],
+    ["Qty removed",`${format(item.qty)} ${unit(s)}`],
+    ["Total after delete",`${format(entry.total)} → ${format(Math.max(0,Math.round((entry.total-item.qty)*100)/100))} ${unit(s)}`]
   ];
   const dl = deleteDialog.querySelector("dl");
   dl.replaceChildren();
@@ -237,7 +237,7 @@ deleteDialog.querySelector(".confirm-delete").onclick=()=>{
   const remaining=entry.entries.filter((_,i)=>i!==index);
   const next={...ledger,[s.id]:{...entry,total:Math.max(0,Math.round((entry.total-item.qty)*100)/100),entries:remaining,last:remaining.at(-1)?.timestamp||null}};
   try{localStorage.setItem(storageKey,JSON.stringify(next));}
-  catch{deleteDialog.querySelector(".delete-error").textContent="Penyimpanan gagal. Input belum dihapus. Coba lagi.";return;}
+  catch{deleteDialog.querySelector(".delete-error").textContent="Save failed. Entry not deleted. Try again.";return;}
   ledger=next;
   dialogClose(deleteDialog);
   pendingDelete=null;
@@ -253,7 +253,7 @@ render();
 const n8nType = mode === "production" ? "produksi" : "waste";
 
 async function syncSkuToN8n(sku, newTotal) {
-  if (!session) return; // tanpa sesi → mode lokal saja
+  if (!session) return; // no session → local mode only
   try {
     await n8nSubmit({
       outlet: outletCode,
