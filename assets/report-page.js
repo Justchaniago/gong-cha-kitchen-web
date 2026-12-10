@@ -291,7 +291,7 @@ function pinSearch(){
   const vv = window.visualViewport;
   if (!vv) return;
   const keyboardInset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-  searchBar.style.bottom = `calc(${Math.max(24, keyboardInset + 12)}px + env(safe-area-inset-bottom,0px))`;
+  searchBar.style.bottom = `calc(${Math.max(16, keyboardInset + 12)}px + env(safe-area-inset-bottom,0px))`;
 }
 if (window.visualViewport) {
   visualViewport.addEventListener("resize", pinSearch);
