@@ -95,6 +95,27 @@ button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
 @keyframes login-spin{to{transform:rotate(360deg)}}
 .login-status{font-size:11px;line-height:1.4;text-align:center;margin:8px 0 0;color:var(--muted);min-height:16px;max-width:none}
 #err:not(:empty){background:#fbe9e6;border:1px solid #e9b9b1;border-radius:8px;padding:8px 10px}
+.login-feedback{position:relative;height:48px;margin-top:8px;min-width:0}
+.login-feedback #err,.login-feedback .login-status{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.35;overflow-wrap:anywhere;padding:6px 10px}
+.login-feedback #err:empty,.login-feedback .login-status:empty{visibility:hidden}
+.enter{height:54px;min-height:54px;white-space:nowrap}
+.enter .login-spinner{flex:0 0 15px}
+.desk{min-height:0;overflow-y:auto}
+#store{min-width:0;overflow-wrap:anywhere}
+@media(max-height:790px){.enter{height:48px;min-height:48px}.desk{padding-bottom:12px}}
+@media(max-height:700px){
+ main{padding-top:8px}
+ .brand{margin:0 0 8px}
+ .login-title{font-size:28px;margin-bottom:10px}
+ .desk{padding-top:14px}
+ .desk p:first-of-type{margin:4px 0 10px;line-height:1.4}
+ .trigger{min-height:48px}
+ .pinhead{margin:12px 0 8px}
+ .pad{gap:6px}
+ .pad button{height:44px;min-height:44px;padding:0}
+ .enter{margin-top:10px}
+ .login-feedback{height:44px;margin-top:6px}
+}
 </style>
 <main>
   <header class="poster">
@@ -126,9 +147,11 @@ button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
     </div>
     <div class="pinhead"><span id="pinlabel">Access PIN</span><span class="dots" role="status" aria-live="polite"><i></i><i></i><i></i><i></i></span></div>
     <div class="pad" role="group" aria-labelledby="pinlabel"></div>
-    <p id="err" role="alert"></p>
     <button class="enter">Login <span aria-hidden="true">&rarr;</span></button>
+    <div class="login-feedback">
+    <p id="err" role="alert"></p>
     <p class="login-status" role="status" aria-live="polite"></p>
+    </div>
   </form></section>
 </main>
 <script src="assets/session.js"></script>
