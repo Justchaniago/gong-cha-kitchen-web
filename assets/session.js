@@ -36,8 +36,12 @@ const AUTH_URL = (typeof N8N_API !== "undefined")
 
 // Login: the server validates the per-outlet PIN and issues a token.
 async function gcLogin(outlet, pin) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
   const res = await fetch(AUTH_URL, {
     method: "POST",
+    signal: controller.signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ outlet, pin })
   });
@@ -46,4 +50,7 @@ async function gcLogin(outlet, pin) {
   if (!data?.token) throw new Error("Invalid login response");
   gcSaveSession(data);
   return data;
+  } finally {
+    clearTimeout(timeout);
+  }
 }

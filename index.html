@@ -89,6 +89,12 @@ button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
   .enter{min-height:48px;margin-top:14px;padding:12px 18px}
   .hint{margin-top:12px}
 }
+.enter:disabled{opacity:.7;cursor:wait}
+.enter[aria-busy="true"]{justify-content:center;gap:10px}
+.enter .login-spinner{width:15px;height:15px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:login-spin .8s linear infinite}
+@keyframes login-spin{to{transform:rotate(360deg)}}
+.login-status{font-size:11px;line-height:1.4;text-align:center;margin:8px 0 0;color:var(--muted);min-height:16px;max-width:none}
+#err:not(:empty){background:#fbe9e6;border:1px solid #e9b9b1;border-radius:8px;padding:8px 10px}
 </style>
 <main>
   <header class="poster">
@@ -121,7 +127,8 @@ button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
     <div class="pinhead"><span id="pinlabel">Access PIN</span><span class="dots" role="status" aria-live="polite"><i></i><i></i><i></i><i></i></span></div>
     <div class="pad" role="group" aria-labelledby="pinlabel"></div>
     <p id="err" role="alert"></p>
-    <button class="enter">Enter outlet <span aria-hidden="true">&rarr;</span></button>
+    <button class="enter">Login <span aria-hidden="true">&rarr;</span></button>
+    <p class="login-status" role="status" aria-live="polite"></p>
   </form></section>
 </main>
 <script src="assets/session.js"></script>
@@ -174,16 +181,32 @@ document.addEventListener('keydown',e=>{
   if(/^\d$/.test(e.key)||e.key==='Backspace'){e.preventDefault();press(e.key==='Backspace'?'Del':e.key)}
   else if(e.key==='Enter'&&document.activeElement===document.body){e.preventDefault();form.requestSubmit()}
 });
+let authenticating=false;
 form.onsubmit=async e=>{
   e.preventDefault();
+  if(authenticating)return;
   if(pin.length<4){err.textContent='Enter your 4-digit PIN.';return}
   const enter=e.target.querySelector('.enter');
+  const status=form.querySelector('.login-status');
+  authenticating=true;
+  err.textContent='';
   enter.disabled=true;
+  enter.setAttribute('aria-busy','true');
+  enter.innerHTML='<span class="login-spinner" aria-hidden="true"></span>Authenticating...';
+  status.textContent='';
+  const helperTimer=setTimeout(()=>{status.textContent='Connecting to kitchen server...'},3000);
   try{
     await gcLogin(selected,pin);
   }catch(ex){
-    err.textContent=ex.message==='Failed to fetch'?'Cannot reach the server. Check your connection and try again.':(ex.message||'Incorrect PIN. Re-enter the 4-digit PIN.');
-    pin='';render();enter.disabled=false;return;
+    err.textContent='Invalid PIN or server unreachable';
+    pin='';render();enter.disabled=false;
+    enter.removeAttribute('aria-busy');
+    enter.innerHTML='Login <span aria-hidden="true">&rarr;</span>';
+    authenticating=false;
+    return;
+  }finally{
+    clearTimeout(helperTimer);
+    status.textContent='';
   }
   document.body.classList.add('leaving');setTimeout(()=>{location.href='dashboard.html'},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
 };
