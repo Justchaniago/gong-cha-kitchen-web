@@ -73,35 +73,39 @@ const skus = skuCatalogue;
 const colors=["#749b84","#b1c79e","#d5b76f","#a698bb","#87b6c6","#d69387","#8aa071","#ca856f","#78a88f","#b9a24f"];
 const format=n=>new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(n);
 const weight=(qty,convert)=>qty*convert;
+let recapMode = "production";
 refresh();
+document.querySelectorAll(".seg-switch [data-tab]").forEach(btn => btn.onclick = () => {
+  recapMode = btn.dataset.tab;
+  document.querySelectorAll(".seg-switch [data-tab]").forEach(b => b.setAttribute("aria-selected", String(b === btn)));
+  refresh();
+});
+
+function skuCategory(s, unit) {
+  if (unit === "ML") return "Teh";
+  if (unit === "PCS") return "Packaging";
+  return /TEA|COFFEE|MELON|HONEY|LYCHEE/i.test(s.name) ? "Teh" : "Topping";
+}
+
 function refresh(){
-  const catDefs=[
-    {key:"liquid",cls:"cat-liquid",label:"Teh / Liquid",match:u=>u==="ML",fmt:q=>q>=1000?`${format(q/1000)} L`:`${format(q)} mL`},
-    {key:"solid",cls:"cat-solid",label:"Topping / Solid",match:u=>u==="GR"||u==="KG",fmt:q=>q>=1000?`${format(q/1000)} kg`:`${format(q)} g`},
-    {key:"pack",cls:"cat-pack",label:"Packaging / Materials",match:u=>u==="PCS",fmt:q=>`${format(q)} pcs`}
-  ];
+  const recapData = { production: [], waste: [] };
   for(const mode of ["production","waste"]){
     let ledger={};try{ledger=JSON.parse(localStorage.getItem(`gc-report-v1:${outlet}:${mode}:${picked}`))||{}}catch{}
-    const rows=skus.map(s=>({
-      name:s.name,
-      unit:mode==="waste"?s.wasteUom:s.uom,
-      qty:Number(ledger[s.id]?.total)||0,
-      maxQty:s.maxQty
-    })).filter(s=>s.qty>0).map(s=>({...s,share:s.qty*s.convert})).sort((a,b)=>b.share-a.share);
+    const rows=skus.map(s=>{
+      const entry = ledger[s.id];
+      const unit = mode==="waste"?s.wasteUom:s.uom;
+      return {
+        name:s.name,
+        unit,
+        category:skuCategory(s, unit),
+        qty:Number(entry?.total)||0,
+        batches:Array.isArray(entry?.entries)?entry.entries.length:(Number(entry?.total)>0?1:0),
+        maxQty:s.maxQty,
+        convert:s.convert
+      };
+    }).filter(s=>s.qty>0).map(s=>({...s,share:s.qty*s.convert})).sort((a,b)=>b.share-a.share);
+    recapData[mode] = rows;
     const totalShare=rows.reduce((sum,s)=>sum+s.share,0);
-    const box=document.getElementById(`${mode}-summary`);box.replaceChildren();
-    if(!rows.length){
-      const empty=document.createElement("p");empty.className="cat-empty";empty.textContent="Belum ada catatan";box.appendChild(empty);
-    }else{
-      const cats=catDefs.map(c=>({...c,total:rows.filter(r=>c.match(r.unit)).reduce((sum,r)=>sum+(r.unit==="KG"?r.qty*1000:r.qty),0),items:rows.filter(r=>c.match(r.unit)).length}));
-      const maxCat=Math.max(...cats.map(c=>c.total),1);
-      cats.filter(c=>c.total>0).forEach(c=>{
-        const row=document.createElement("div");row.className=`cat-row ${c.cls}`;
-        const pct=Math.max(4,Math.round((c.total/maxCat)*100));
-        row.innerHTML=`<span class="cat-label">${c.label}</span><span class="cat-val">${c.fmt(c.total)}</span><span class="cat-bar"><i style="width:${pct}%"></i></span>`;
-        box.appendChild(row);
-      });
-    }
     const list=document.getElementById(`${mode}-top`);list.replaceChildren();
     const leader=rows[0]?.share||1;
     rows.slice(0,3).forEach((s,i)=>{
@@ -113,6 +117,22 @@ function refresh(){
       list.appendChild(li);
     });
     if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="Belum ada catatan";list.appendChild(empty)}
+  }
+  const recapBox=document.getElementById("recap-list");
+  if(recapBox){
+    recapBox.replaceChildren();
+    const activeRows=recapData[recapMode]||[];
+    if(!activeRows.length){
+      const empty=document.createElement("p");empty.className="recap-empty";empty.textContent="Belum ada data tercatat";recapBox.appendChild(empty);
+    }else{
+      activeRows.forEach(s=>{
+        const card=document.createElement("div");
+        card.className="recap-item"+(recapMode==="waste"&&s.qty>s.maxQty?" over-threshold":"");
+        const uomLabel=s.unit==="ML"?"ml":s.unit==="GR"?"g":s.unit==="KG"?"kg":s.unit.toLowerCase();
+        card.innerHTML=`<div class="recap-left"><span class="recap-name">${s.name}</span><div class="recap-meta"><span class="recap-cat">${s.category}</span><span>${s.batches} batch tercatat</span></div></div><div class="recap-val">${format(s.qty)} ${uomLabel}</div>`;
+        recapBox.appendChild(card);
+      });
+    }
   }
   document.querySelectorAll("[data-page]").forEach(a=>a.href=`${a.dataset.page}.html?date=${picked}&from=dashboard`);
 }

@@ -115,18 +115,26 @@ h1{margin:clamp(10px,1.8dvh,18px) 0 clamp(12px,2.2dvh,24px);font-size:clamp(30px
   .status p{font-size:10px}
 }
 @media(min-width:700px){.bento{gap:14px}}
-.summary-tile{display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;text-align:left}
-.cat-list{display:flex;flex-direction:column;justify-content:center;gap:clamp(5px,1dvh,10px);min-height:0}
-.cat-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 8px}
-.cat-label{font-size:10px;font-weight:600;color:#596050;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cat-val{font:700 11px/1 "Helvetica Neue",Arial,sans-serif;color:#30372f;white-space:nowrap}
-.cat-bar{grid-column:1/-1;height:5px;border-radius:99px;background:#30372f10;overflow:hidden}
-.cat-bar i{display:block;height:100%;border-radius:99px;background:var(--bar-c,#749b84);transition:width .4s cubic-bezier(.22,1,.36,1)}
-.cat-row.cat-liquid .cat-bar i{--bar-c:#7ba8b8}
-.cat-row.cat-solid .cat-bar i{--bar-c:#749b84}
-.cat-row.cat-pack .cat-bar i{--bar-c:#d5b76f}
-.cat-empty{font-size:10px;color:#8a9184;text-align:center}
-.chart-note{min-height:0;line-height:1.2;display:block;text-align:center}
+.recap-tile{grid-column:1/-1;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;background:#eef3ec;text-align:left;min-height:0}
+.recap-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.recap-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em;color:#30372f}
+.seg-switch{display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:99px;background:#30372f10;gap:2px}
+.seg-switch button{border:0;border-radius:99px;padding:6px 12px;font:600 11px/1.1 "Helvetica Neue",Arial,sans-serif;color:#596050;background:transparent;cursor:pointer;transition:background .18s ease,color .18s ease,box-shadow .18s ease;white-space:nowrap}
+.seg-switch button[aria-selected="true"][data-tab="production"]{background:#dff0e2;color:#214a32;box-shadow:0 1px 3px #1f332618}
+.seg-switch button[aria-selected="true"][data-tab="waste"]{background:#f6deda;color:#7a2b22;box-shadow:0 1px 3px #4a1c1718}
+.recap-list{min-height:0;max-height:100%;overflow-y:auto;display:grid;grid-template-columns:1fr;gap:8px;align-content:start;padding-right:4px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.recap-list::-webkit-scrollbar{width:5px}
+.recap-list::-webkit-scrollbar-thumb{background:#30372f22;border-radius:99px}
+@media(min-width:560px){.recap-list{grid-template-columns:1fr 1fr}}
+.recap-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:10px 12px;border-radius:16px;background:#ffffffb8;border:1px solid #ffffffd0}
+.recap-item.over-threshold{background:#fdf0ee;border-color:#e5a59c}
+.recap-item.over-threshold .recap-val{color:#b8392a}
+.recap-left{display:flex;flex-direction:column;gap:3px;min-width:0}
+.recap-name{font:700 12px/1.25 "Helvetica Neue",Arial,sans-serif;color:#30372f;overflow-wrap:anywhere}
+.recap-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;color:#687262}
+.recap-cat{display:inline-block;padding:2px 7px;border-radius:99px;background:#30372f0d;color:#4a5447;font-weight:600;font-size:9.5px}
+.recap-val{font:700 13px/1.1 "Helvetica Neue",Arial,sans-serif;color:#214a32;white-space:nowrap;text-align:right}
+.recap-empty{grid-column:1/-1;margin:auto 0;padding:18px 8px;text-align:center;font-size:12px;color:#687262}
 button.ranking{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;min-height:clamp(52px,7.4dvh,72px)}
 button.ranking strong{font-size:15px;font-weight:600;letter-spacing:-.025em}
 button.ranking>span{font-size:11px;color:#596050;white-space:nowrap}
@@ -155,9 +163,8 @@ button.ranking:active{transform:scale(.98)}
 .ranking-dialog .rank-name{overflow-wrap:anywhere}
 .ranking-dialog .empty{border-top:0}
 .bento-scroll{flex:1;min-height:0;display:flex;overflow:hidden;padding-bottom:max(10px,env(safe-area-inset-bottom))}
-.bento{flex:1;min-height:0;grid-template-rows:minmax(44px,1fr) minmax(92px,2.3fr) repeat(2,minmax(44px,1fr)) auto}
-.bento>.go,.bento>.ranking,.bento>.summary-tile{min-height:0;height:auto;aspect-ratio:auto}
-.bento>.summary-tile{grid-template-columns:minmax(0,1fr);justify-content:stretch;justify-items:stretch;text-align:left}
+.bento{flex:1;min-height:0;grid-template-rows:minmax(44px,auto) minmax(130px,1fr) repeat(2,minmax(44px,auto)) auto}
+.bento>.go,.bento>.ranking,.bento>.recap-tile{min-height:0;height:auto;aspect-ratio:auto}
 </style>
 <script src="assets/session.js" defer></script>
 <script src="assets/sku-catalogue.js" defer></script>
@@ -183,8 +190,16 @@ button.ranking:active{transform:scale(.98)}
 <div class="bento-scroll"><div class="bento">
 <a class="tile go" href="production.html" data-page="production">Production <span class="go-mark" aria-hidden="true">+</span></a>
 <a class="tile go waste" href="waste.html" data-page="waste">Waste <span class="go-mark trash" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg></span></a>
-<section class="tile summary-tile"><h2>Total Produksi</h2><div class="cat-list" id="production-summary" aria-live="polite"></div></section>
-<section class="tile summary-tile waste"><h2>Total Waste</h2><div class="cat-list" id="waste-summary" aria-live="polite"></div></section>
+<section class="tile recap-tile" aria-label="Rekap Akumulasi SKU">
+  <div class="recap-head">
+    <h2>Rekap Akumulasi SKU</h2>
+    <div class="seg-switch" role="tablist" aria-label="Mode rekap">
+      <button type="button" role="tab" data-tab="production" aria-selected="true">Produksi</button>
+      <button type="button" role="tab" data-tab="waste" aria-selected="false">Sisa / Waste</button>
+    </div>
+  </div>
+  <div class="recap-list" id="recap-list" aria-live="polite"></div>
+</section>
 <button type="button" class="tile ranking" data-ranking="production" aria-haspopup="dialog"><strong>Top 3 Production</strong><span>Lihat detail ›</span></button>
 <button type="button" class="tile ranking waste" data-ranking="waste" aria-haspopup="dialog"><strong>Top 3 Waste</strong><span>Lihat detail ›</span></button>
 <section class="tile status" id="server-status" data-state="checking"><div><h2>Status server</h2><p id="status-detail">Menghubungi n8n di Oracle VM…</p></div><div class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking</span></div></section>
