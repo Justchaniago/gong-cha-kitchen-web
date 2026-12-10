@@ -167,7 +167,9 @@ button.ranking:active{transform:scale(.98)}
 .ranking-dialog .rank-name{overflow-wrap:anywhere}
 .ranking-dialog .empty{border-top:0}
 .bento-scroll{flex:1;min-height:0;display:flex;overflow:hidden;padding-bottom:max(10px,env(safe-area-inset-bottom))}
-.bento{flex:1;min-height:0;grid-template-rows:minmax(44px,auto) minmax(130px,1fr) repeat(2,minmax(44px,auto)) auto}
+.bento{flex:1;min-height:0;grid-template-rows:minmax(44px,auto) minmax(130px,1fr) minmax(44px,auto) auto}
+.ranking-body h3{margin:8px 0;font-size:15px;color:#30372f}
+.ranking-body ol+h3{margin-top:24px}
 .bento>.go,.bento>.ranking,.bento>.recap-tile{min-height:0;height:auto;aspect-ratio:auto}
 </style>
 <script src="assets/session.js" defer></script>
@@ -204,8 +206,7 @@ button.ranking:active{transform:scale(.98)}
   </div>
   <div class="recap-list" id="recap-list" aria-live="polite"></div>
 </section>
-<button type="button" class="tile ranking" data-ranking="production" aria-haspopup="dialog"><strong>Top 3 Production</strong><span>Lihat detail ›</span></button>
-<button type="button" class="tile ranking waste" data-ranking="waste" aria-haspopup="dialog"><strong>Top 3 Waste</strong><span>Lihat detail ›</span></button>
+<button type="button" class="tile ranking waste" data-ranking="both" aria-haspopup="dialog"><strong>Top 3 Production and Waste</strong><span>Open</span></button>
 <section class="tile status" id="server-status" data-state="checking"><div><h2>Status server</h2><p id="status-detail">Menghubungi n8n di Oracle VM…</p></div><div class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking</span></div></section>
 </div></div>
 </section>
@@ -217,7 +218,7 @@ button.ranking:active{transform:scale(.98)}
 </dialog>
 <dialog class="ranking-dialog" aria-labelledby="ranking-title">
 <div class="ranking-dialog-head"><h2 id="ranking-title">Top 3</h2><button type="button" class="ranking-close" aria-label="Tutup detail">×</button></div>
-<div class="ranking-body"><ol id="production-top"></ol><ol id="waste-top"></ol></div>
+<div class="ranking-body"><h3>Production</h3><ol id="production-top"></ol><h3>Waste</h3><ol id="waste-top"></ol></div>
 </dialog>
 </body>
 </html>

@@ -16,9 +16,8 @@ document.querySelector(".confirm-logout").onclick = () => {
 };
 const rankingDialog = document.querySelector(".ranking-dialog");
 document.querySelectorAll("[data-ranking]").forEach(btn => btn.onclick = () => {
-  const mode = btn.dataset.ranking;
-  document.getElementById("ranking-title").textContent = btn.querySelector("strong").textContent;
-  for (const ol of rankingDialog.querySelectorAll("ol")) ol.hidden = ol.id !== `${mode}-top`;
+  document.getElementById("ranking-title").textContent = "Top 3";
+  for (const ol of rankingDialog.querySelectorAll("ol")) ol.hidden = false;
   rankingDialog.showModal();
   rankingDialog.querySelector(".ranking-close").focus();
 });
