@@ -31,6 +31,7 @@ rankingDialog.addEventListener("cancel",e=>{e.preventDefault();rankingClose()});
 rankingDialog.querySelector(".ranking-close").onclick = rankingClose;
 async function refreshFromServer(){
   const btn=document.querySelector(".refresh");btn.disabled=true;
+  btn.classList.remove("spinning");void btn.offsetWidth;btn.classList.add("spinning");
   try{
     const data=await n8nGetState(outlet,picked);
     for(const mode of ["production","waste"]){

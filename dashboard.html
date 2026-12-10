@@ -19,14 +19,18 @@ body{margin:0;background:#d9ebe4;font-family:"Helvetica Neue","Avenir Next",Aria
 .dashboard-top .greeting{grid-column:1;margin:0;text-align:left;display:flex;flex-direction:column;gap:5px}
 .greeting .salutation{font:400 13px/1.4 "Helvetica Neue",Arial,sans-serif;letter-spacing:0;color:#687262}
 .greeting .outlet-name{font:700 clamp(21px,5.6vw,28px)/1.16 Georgia,"Times New Roman",serif;letter-spacing:-.035em;color:#30372f;overflow-wrap:anywhere}
-.dashboard-top>.top-actions{grid-column:2;display:flex;align-items:center;gap:10px}
-.refresh,.logout{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;cursor:pointer}
-.refresh{border:1px solid #b8d8bf;background:#dff0e2;color:#2e5d3f}
-.refresh:hover{background:#d2e8d6}
-.refresh:active{transform:rotate(180deg);transition:transform .35s ease}
-.logout{border:1px solid #ffffff75;background:#ffffff90;color:#415b48}
-.logout:hover{background:white}
-.logout svg,.refresh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dashboard-top{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+.dashboard-top>.top-actions{grid-column:2;display:inline-flex;align-items:center;gap:8px}
+.refresh,.logout{height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border-radius:9999px;border:1px solid #30372f1c;font:600 12px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .15s ease}
+.refresh{background:#213227;border-color:#2f4a38;color:#8ee0aa}
+.refresh:hover{background:#274030;border-color:#447054}
+.refresh:active{transform:scale(.96)}
+.refresh.spinning svg{animation:spinOnce .45s cubic-bezier(.22,1,.36,1)}
+@keyframes spinOnce{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.logout{background:#ffffff90;border-color:#ffffff80;color:#415b48}
+.logout:hover{background:#fdf0ee;border-color:#e5a59c;color:#b8392a}
+.logout:active{transform:scale(.96)}
+.logout svg,.refresh svg{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .logout-dialog{width:min(380px,calc(100% - 32px));border:0;border-radius:28px;padding:26px;background:#faf9f3;color:#30372f;box-shadow:0 24px 80px #24382930}
 .logout-dialog::backdrop{background:#1d292858;backdrop-filter:blur(5px)}
 .logout-dialog h2{font-size:24px;margin:0 0 12px}
@@ -179,8 +183,8 @@ button.ranking:active{transform:scale(.98)}
 <div class="dashboard-top">
 <p class="greeting"></p>
 <div class="top-actions">
-<button type="button" class="refresh" aria-label="Muat ulang data dari server" title="Muat ulang data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
-<button class="logout" aria-label="Keluar dari outlet" title="Keluar dari outlet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M8 12h13"/></svg></button>
+<button type="button" class="refresh" aria-label="Muat ulang data dari server" title="Muat ulang data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span>Refresh</span></button>
+<button type="button" class="logout" aria-label="Keluar dari outlet" title="Keluar dari outlet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M8 12h13"/></svg><span>Exit</span></button>
 </div>
 </div>
 <div class="date-window"><div class="dates" role="group" aria-label="Tanggal laporan"></div><button class="jump" hidden>Today →</button></div>
