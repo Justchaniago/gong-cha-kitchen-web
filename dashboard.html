@@ -129,7 +129,7 @@ h1{margin:clamp(10px,1.8dvh,18px) 0 clamp(12px,2.2dvh,24px);font-size:clamp(30px
 .recap-list{min-height:0;max-height:100%;overflow-y:auto;display:grid;grid-template-columns:1fr;gap:8px;align-content:start;padding-right:4px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
 .recap-list::-webkit-scrollbar{width:5px}
 .recap-list::-webkit-scrollbar-thumb{background:#30372f22;border-radius:99px}
-@media(min-width:420px){.recap-list{grid-template-columns:1fr 1fr}}
+@media(min-width:560px){.recap-list{grid-template-columns:1fr 1fr}}
 .recap-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:10px 12px;border-radius:16px;background:#ffffffb8;border:1px solid #ffffffd0}
 .recap-item.over-threshold{background:#fdf0ee;border-color:#e5a59c}
 .recap-item.over-threshold .recap-val{color:#b8392a}
@@ -139,21 +139,11 @@ h1{margin:clamp(10px,1.8dvh,18px) 0 clamp(12px,2.2dvh,24px);font-size:clamp(30px
 .recap-cat{display:inline-block;padding:2px 7px;border-radius:99px;background:#30372f0d;color:#4a5447;font-weight:600;font-size:9.5px}
 .recap-val{font:700 13px/1.1 "Helvetica Neue",Arial,sans-serif;color:#214a32;white-space:nowrap;text-align:right}
 .recap-empty{grid-column:1/-1;margin:auto 0;padding:18px 8px;text-align:center;font-size:12px;color:#687262}
-button.leader-compact{grid-column:1/-1;display:grid;grid-template-rows:auto auto;gap:8px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;background:#f0e8d6;transition:transform .16s ease,background .18s ease}
-button.leader-compact:hover{background:#ebe1ca}
-button.leader-compact:active{transform:scale(.99)}
-.leader-compact-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.leader-compact-head strong{font-size:14px;font-weight:700;letter-spacing:-.02em;color:#30372f}
-.leader-compact-head span{font-size:11px;font-weight:600;color:#596050;white-space:nowrap}
-.leader-pills{display:flex;flex-wrap:wrap;gap:6px}
-.leader-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:9999px;background:#ffffffb8;font-size:11px;font-weight:600;color:#30372f;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.leader-pill b{font-size:10px;color:#214a32}
-.leader-pill.waste b{color:#7a2b22}
-.leader-pill.empty{background:transparent;padding:2px 0;color:#687262;font-weight:500}
-.ranking-dialog{width:min(640px,calc(100% - 32px));max-height:90dvh;border:1px solid #ffffff90;border-radius:28px;background:#faf9f3;color:#30372f;padding:0;box-shadow:0 24px 80px #24382930;animation:popIn .2s cubic-bezier(.22,1,.36,1) both}
-.audit-grid{display:grid;grid-template-columns:1fr;gap:16px}
-@media(min-width:560px){.audit-grid{grid-template-columns:1fr 1fr}}
-.audit-col h3{margin:0 0 8px;font-size:12px;font-weight:700;color:#4a5447;text-transform:uppercase;letter-spacing:.04em}
+button.ranking{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;min-height:clamp(52px,7.4dvh,72px)}
+button.ranking strong{font-size:15px;font-weight:600;letter-spacing:-.025em}
+button.ranking>span{font-size:11px;color:#596050;white-space:nowrap}
+button.ranking:active{transform:scale(.98)}
+.ranking-dialog{width:min(420px,calc(100% - 32px));max-height:90dvh;border:1px solid #ffffff90;border-radius:28px;background:#faf9f3;color:#30372f;padding:0;box-shadow:0 24px 80px #24382930;animation:popIn .2s cubic-bezier(.22,1,.36,1) both}
 .ranking-dialog[open]{display:flex;flex-direction:column}
 .ranking-dialog::backdrop{background:#1d292870}
 .ranking-dialog.closing{animation:popOut .16s ease both}
@@ -177,8 +167,8 @@ button.leader-compact:active{transform:scale(.99)}
 .ranking-dialog .rank-name{overflow-wrap:anywhere}
 .ranking-dialog .empty{border-top:0}
 .bento-scroll{flex:1;min-height:0;display:flex;overflow:hidden;padding-bottom:max(10px,env(safe-area-inset-bottom))}
-.bento{flex:1;min-height:0;grid-template-rows:minmax(42px,auto) minmax(150px,1fr) auto auto}
-.bento>.go,.bento>.leader-compact,.bento>.recap-tile{min-height:0;height:auto;aspect-ratio:auto}
+.bento{flex:1;min-height:0;grid-template-rows:minmax(44px,auto) minmax(130px,1fr) repeat(2,minmax(44px,auto)) auto}
+.bento>.go,.bento>.ranking,.bento>.recap-tile{min-height:0;height:auto;aspect-ratio:auto}
 </style>
 <script src="assets/session.js" defer></script>
 <script src="assets/sku-catalogue.js" defer></script>
@@ -204,21 +194,19 @@ button.leader-compact:active{transform:scale(.99)}
 <div class="bento-scroll"><div class="bento">
 <a class="tile go" href="production.html" data-page="production">Production <span class="go-mark" aria-hidden="true">+</span></a>
 <a class="tile go waste" href="waste.html" data-page="waste">Waste <span class="go-mark trash" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg></span></a>
-<section class="tile recap-tile" aria-label="SKU Summary">
+<section class="tile recap-tile" aria-label="Rekap Akumulasi SKU">
   <div class="recap-head">
-    <h2>SKU Summary</h2>
-    <div class="seg-switch" role="tablist" aria-label="Summary mode">
-      <button type="button" role="tab" data-tab="production" aria-selected="true">Production</button>
-      <button type="button" role="tab" data-tab="waste" aria-selected="false">Waste</button>
+    <h2>Rekap Akumulasi SKU</h2>
+    <div class="seg-switch" role="tablist" aria-label="Mode rekap">
+      <button type="button" role="tab" data-tab="production" aria-selected="true">Produksi</button>
+      <button type="button" role="tab" data-tab="waste" aria-selected="false">Sisa / Waste</button>
     </div>
   </div>
   <div class="recap-list" id="recap-list" aria-live="polite"></div>
 </section>
-<button type="button" class="tile leader-compact" id="leader-card" aria-haspopup="dialog">
-  <div class="leader-compact-head"><strong>Top 3 Leaderboard</strong><span>View details ↗</span></div>
-  <div class="leader-pills" id="leader-pills"></div>
-</button>
-<section class="tile status" id="server-status" data-state="checking"><div><h2>Server Status</h2><p id="status-detail">Connecting to n8n Oracle VM…</p></div><div class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking</span></div></section>
+<button type="button" class="tile ranking" data-ranking="production" aria-haspopup="dialog"><strong>Top 3 Production</strong><span>Lihat detail ›</span></button>
+<button type="button" class="tile ranking waste" data-ranking="waste" aria-haspopup="dialog"><strong>Top 3 Waste</strong><span>Lihat detail ›</span></button>
+<section class="tile status" id="server-status" data-state="checking"><div><h2>Status server</h2><p id="status-detail">Menghubungi n8n di Oracle VM…</p></div><div class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking</span></div></section>
 </div></div>
 </section>
 </main>

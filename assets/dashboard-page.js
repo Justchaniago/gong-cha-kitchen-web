@@ -15,10 +15,13 @@ document.querySelector(".confirm-logout").onclick = () => {
   document.body.classList.add("leaving");setTimeout(()=>location.replace("login-studio.html"),matchMedia("(prefers-reduced-motion:reduce)").matches?0:220);
 };
 const rankingDialog = document.querySelector(".ranking-dialog");
-document.getElementById("leader-card").onclick = () => {
+document.querySelectorAll("[data-ranking]").forEach(btn => btn.onclick = () => {
+  const mode = btn.dataset.ranking;
+  document.getElementById("ranking-title").textContent = btn.querySelector("strong").textContent;
+  for (const ol of rankingDialog.querySelectorAll("ol")) ol.hidden = ol.id !== `${mode}-top`;
   rankingDialog.showModal();
   rankingDialog.querySelector(".ranking-close").focus();
-};
+});
 function rankingClose(){
   if(matchMedia("(prefers-reduced-motion:reduce)").matches){rankingDialog.close();return}
   rankingDialog.classList.add("closing");
@@ -111,34 +114,26 @@ function refresh(){
       const li=document.createElement("li");
       if(s.qty>s.maxQty)li.classList.add("over-threshold");
       const barPct=Math.max(4,Math.round((s.share/leader)*100));
-      li.innerHTML=`<span class="rank-number">#${i+1}</span><span class="rank-name">${s.name} <small style="color:#687262;font-weight:500">(${s.batches}x)</small></span><span class="rank-qty">${format(s.qty)} ${s.unit} · ${pct}%</span><span class="rank-bar"><i style="width:${barPct}%"></i></span>`;
+      li.innerHTML=`<span class="rank-number">${i+1}</span><span class="rank-name">${s.name}</span><span class="rank-qty">${format(s.qty)} ${s.unit} · ${pct}%</span><span class="rank-bar"><i style="width:${barPct}%"></i></span>`;
       list.appendChild(li);
     });
-    if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="No data recorded today";list.appendChild(empty)}
+    if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="Belum ada catatan";list.appendChild(empty)}
   }
   const recapBox=document.getElementById("recap-list");
   if(recapBox){
     recapBox.replaceChildren();
     const activeRows=recapData[recapMode]||[];
     if(!activeRows.length){
-      const empty=document.createElement("p");empty.className="recap-empty";empty.textContent="No data recorded today";recapBox.appendChild(empty);
+      const empty=document.createElement("p");empty.className="recap-empty";empty.textContent="Belum ada data tercatat";recapBox.appendChild(empty);
     }else{
       activeRows.forEach(s=>{
         const card=document.createElement("div");
         card.className="recap-item"+(recapMode==="waste"&&s.qty>s.maxQty?" over-threshold":"");
         const uomLabel=s.unit==="ML"?"ml":s.unit==="GR"?"g":s.unit==="KG"?"kg":s.unit.toLowerCase();
-        card.innerHTML=`<div class="recap-left"><span class="recap-name">${s.name}</span><div class="recap-meta"><span class="recap-cat">${s.category}</span><span>${s.batches} ${s.batches===1?"batch":"batches"} logged</span></div></div><div class="recap-val">${format(s.qty)} ${uomLabel}</div>`;
+        card.innerHTML=`<div class="recap-left"><span class="recap-name">${s.name}</span><div class="recap-meta"><span class="recap-cat">${s.category}</span><span>${s.batches} batch tercatat</span></div></div><div class="recap-val">${format(s.qty)} ${uomLabel}</div>`;
         recapBox.appendChild(card);
       });
     }
-  }
-  const pills=document.getElementById("leader-pills");
-  if(pills){
-    pills.replaceChildren();
-    const p1=recapData.production[0], w1=recapData.waste[0];
-    if(p1){const el=document.createElement("span");el.className="leader-pill";el.innerHTML=`<b>#1 Prod</b> ${p1.name} · ${format(p1.qty)} ${p1.unit}`;pills.appendChild(el)}
-    if(w1){const el=document.createElement("span");el.className="leader-pill waste";el.innerHTML=`<b>#1 Waste</b> ${w1.name} · ${format(w1.qty)} ${w1.unit}`;pills.appendChild(el)}
-    if(!p1&&!w1){const el=document.createElement("span");el.className="leader-pill empty";el.textContent="No data recorded today";pills.appendChild(el)}
   }
   document.querySelectorAll("[data-page]").forEach(a=>a.href=`${a.dataset.page}.html?date=${picked}&from=dashboard`);
 }
@@ -155,12 +150,12 @@ async function checkServerStatus(){
     const data=await r.json();
     if(!data?.totals)throw Error();
     tile.dataset.state='live';
-    document.querySelector('#status-label').textContent='Live Server';
-    document.querySelector('#status-detail').textContent='n8n Oracle connected'+(outboxSize()?` · Pending Sync: ${outboxSize()}`:'');
+    document.querySelector('#status-label').textContent='Live';
+    document.querySelector('#status-detail').textContent='n8n Oracle dapat dihubungi'+(outboxSize()?` · antri sync ${outboxSize()}`:'');
   }catch{
     tile.dataset.state='offline';
-    document.querySelector('#status-label').textContent='Local Mode';
-    document.querySelector('#status-detail').textContent='Offline · saved locally'+(outboxSize()?` · Pending Sync: ${outboxSize()}`:'');
+    document.querySelector('#status-label').textContent='Lokal';
+    document.querySelector('#status-detail').textContent='Server tidak terjangkau · tersimpan lokal'+(outboxSize()?` · antri sync ${outboxSize()}`:'');
   }finally{
     clearTimeout(timeout);checking=false;
   }
