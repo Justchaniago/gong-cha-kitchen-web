@@ -51,6 +51,7 @@ async function refreshFromServer(){
   const btn=document.querySelector(".refresh");btn.disabled=true;
   btn.classList.remove("spinning");void btn.offsetWidth;btn.classList.add("spinning");
   try{
+    await outboxFlush(true);
     await checkServerStatus();
   }catch{}
   btn.disabled=false;refresh();

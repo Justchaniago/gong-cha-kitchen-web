@@ -84,12 +84,12 @@ async function n8nEnqueue(body) {
 // Resend every queued item in order. Stops at the first failure.
 // The stored session token can be expired, so the current token is injected
 // on every attempt, only for the matching outlet. Never discard failed writes.
-async function outboxFlush() {
+async function outboxFlush(immediate=false) {
   if (navigator.locks) return navigator.locks.request("gc-outbox-flush", {ifAvailable:true},
-    lock => lock ? flushQueue() : undefined);
-  return flushQueue();
+    lock => lock ? flushQueue(immediate) : undefined);
+  return flushQueue(immediate);
 }
-async function flushQueue() {
+async function flushQueue(immediate=false) {
   if (outboxFlushing) return;
   const sess = (typeof gcSession === "function" && typeof gcSessionValid === "function")
     ? gcSession() : null;
@@ -104,7 +104,7 @@ async function flushQueue() {
           other.body.items.some(a => item.body.items.some(b => a.name === b.name))));
       if (index < 0) break;
       const item = queue[index];
-      if ((item.retryAt || 0) > Date.now()) break;
+      if (!immediate && (item.retryAt || 0) > Date.now()) break;
       if (!item.id) {
         await outboxTransaction(()=>{
           const latest=outboxLoad();
