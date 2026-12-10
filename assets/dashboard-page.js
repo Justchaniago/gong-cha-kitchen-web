@@ -1,7 +1,6 @@
 const outlet = localStorage.getItem("gc_outlet") || "TP6";
 const outletName = localStorage.getItem("gc_outlet_name") || outlet;
-const N8N_BASE = location.hostname === "kitchen.gongcha-id.app" ? "https://kitchen.gongcha-id.app/webhook" : "http://130.162.193.104:5678/webhook";
-const API_KEY = "9e83298c6ba14f91ad587403";
+const session = gcSessionValid(gcSession()) ? gcSession() : null;
 const logoutDialog = document.querySelector(".logout-dialog");
 document.querySelector(".logout").onclick = () => logoutDialog.showModal();
 function logoutClose(){
@@ -45,24 +44,19 @@ outletLabel.className = "outlet-name";
 outletLabel.textContent = outletName.replace(/^Gong\s+Cha\s*/i,"").trim();
 greeting.replaceChildren(salutation,outletLabel);
 const dates=document.querySelector(".dates");
-let skus=[];
-// Read the same SKU catalogue used by the entry pages without running their UI.
-fetch("assets/report-page.js").then(r=>r.text()).then(source=>{
-  const block=source.match(/const skus = (\[[\s\S]*?\n\]);/);
-  if(block)skus=JSON.parse(block[1]);
-  refresh();
-}).catch(()=>refresh());
+const skus = skuCatalogue;
 const colors=["#749b84","#b1c79e","#d5b76f","#a698bb","#87b6c6","#d69387","#8aa071","#ca856f","#78a88f","#b9a24f"];
 const format=n=>new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(n);
-const weight=(qty,unit)=>unit==="KG"?qty*1000:qty;
+const weight=(qty,convert)=>qty*convert;
+refresh();
 function refresh(){
   for(const mode of ["production","waste"]){
     let ledger={};try{ledger=JSON.parse(localStorage.getItem(`gc-report-v1:${outlet}:${mode}:${picked}`))||{}}catch{}
-    const rows=skus.map((s,i)=>({
-      name:s[1],
-      unit:mode==="waste"&&i<13?"ML":s[2],
-      qty:Number(ledger[s[0]]?.total)||0
-    })).filter(s=>s.qty>0).map(s=>({...s,share:weight(s.qty,s.unit)})).sort((a,b)=>b.share-a.share);
+    const rows=skus.map(s=>({
+      name:s.name,
+      unit:mode==="waste"?s.wasteUom:s.uom,
+      qty:Number(ledger[s.id]?.total)||0
+    })).filter(s=>s.qty>0).map(s=>({...s,share:weight(s.qty,s.convert)})).sort((a,b)=>b.share-a.share);
     const totalShare=rows.reduce((sum,s)=>sum+s.share,0);
     let offset=0;
     const stops=rows.map((s,i)=>{const from=offset;offset+=(s.share/totalShare)*100;return `${colors[i%colors.length]} ${from.toFixed(2)}% ${offset.toFixed(2)}%`});
@@ -93,17 +87,17 @@ async function checkServerStatus(){
   const timeout=setTimeout(()=>controller.abort(),4000);
   const tile=document.querySelector('#server-status');
   try{
-    const r=await fetch(`${N8N_BASE}/prod-waste-state?outlet=${encodeURIComponent(outlet)}&date=${picked}&key=${API_KEY}`,{signal:controller.signal,cache:'no-store'});
+    const r=await fetch(`${N8N_API}/prod-waste-state?outlet=${encodeURIComponent(outlet)}&date=${picked}&session=${encodeURIComponent(session?.token||"")}`,{signal:controller.signal,cache:'no-store'});
     if(!r.ok)throw Error();
     const data=await r.json();
     if(!data?.totals)throw Error();
     tile.dataset.state='live';
     document.querySelector('#status-label').textContent='Live';
-    document.querySelector('#status-detail').textContent='n8n Oracle dapat dihubungi';
+    document.querySelector('#status-detail').textContent='n8n Oracle dapat dihubungi'+(outboxSize()?`・同期待ち ${outboxSize()}件`:'');
   }catch{
     tile.dataset.state='offline';
     document.querySelector('#status-label').textContent='Lokal';
-    document.querySelector('#status-detail').textContent='Server belum terjangkau · data tersimpan lokal';
+    document.querySelector('#status-detail').textContent='Server未接続 · ローカル保存のみ'+(outboxSize()?`・同期待ち ${outboxSize()}件`:'');
   }finally{
     clearTimeout(timeout);checking=false;
   }

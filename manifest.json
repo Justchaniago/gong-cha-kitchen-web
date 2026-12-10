@@ -1,0 +1,13 @@
+{
+  "name": "Gong Cha Kitchen",
+  "short_name": "GC Kitchen",
+  "start_url": "./login-studio.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e8f0ea",
+  "theme_color": "#2f4a38",
+  "icons": [
+    { "src": "assets/logo/app-icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "assets/logo/app-icon-1024.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

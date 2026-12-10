@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="Gong Cha Kitchen">
 <link rel="apple-touch-icon" href="assets/logo/app-icon-1024.png">
 <title>Masuk outlet | Gong Cha Kitchen</title>
+<link rel="manifest" href="manifest.json">
 <style>
 :root{--paper:#faf6eb;--ink:#302321;--red:#a62a23;--line:#d7cabb;--muted:#695b53}
 *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Avenir Next",Verdana,sans-serif}
@@ -123,6 +124,8 @@ button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
     <button class="enter">Masuk ke outlet <span aria-hidden="true">&rarr;</span></button>
   </form></section>
 </main>
+<script src="assets/session.js"></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
 <script>
 const $=s=>document.querySelector(s);
 const form=$('form'), trigger=$('#outlet'), menu=$('#menu'), pad=$('.pad'), err=$('#err');
@@ -171,10 +174,17 @@ document.addEventListener('keydown',e=>{
   if(/^\d$/.test(e.key)||e.key==='Backspace'){e.preventDefault();press(e.key==='Backspace'?'Hapus':e.key)}
   else if(e.key==='Enter'&&document.activeElement===document.body){e.preventDefault();form.requestSubmit()}
 });
-form.onsubmit=e=>{
+form.onsubmit=async e=>{
   e.preventDefault();
-  if(pin!=='1234'){err.textContent=pin.length<4?'Lengkapi PIN 4 digit.':'PIN salah. Masukkan kembali 4 digit.';if(pin.length===4){pin='';render()}return}
-  try{localStorage.setItem('gc_outlet',selected);localStorage.setItem('gc_outlet_name','Gong Cha '+stores[selected])}catch{err.textContent='Penyimpanan browser tidak tersedia. Izinkan penyimpanan lalu coba lagi.';return}
+  if(pin.length<4){err.textContent='Lengkapi PIN 4 digit.';return}
+  const enter=e.target.querySelector('.enter');
+  enter.disabled=true;
+  try{
+    await gcLogin(selected,pin);
+  }catch(ex){
+    err.textContent=ex.message==='Failed to fetch'?'Tidak bisa terhubung ke server. Cek jaringan lalu coba lagi.':(ex.message||'PIN salah. Masukkan kembali 4 digit.');
+    pin='';render();enter.disabled=false;return;
+  }
   document.body.classList.add('leaving');setTimeout(()=>{location.href='dashboard.html'},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
 };
 window.addEventListener('pageshow',()=>document.body.classList.remove('leaving'));

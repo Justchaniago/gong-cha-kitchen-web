@@ -15,25 +15,15 @@ backBtn.addEventListener("click",e=>{
   setTimeout(()=>{location.href=backBtn.href},matchMedia("(prefers-reduced-motion:reduce)").matches?0:220);
 });
 window.addEventListener("pageshow",()=>document.body.classList.remove("leaving"));
-const skus = [
-  [10,"GREEN TEA BASE","GR"],[11,"BLACK TEA BASE","GR"],[12,"OOLONG TEA BASE","GR"],
-  [13,"OOLONG TEA LOKAL BASE","GR"],[14,"ALISAN TEA BASE","GR"],[15,"MILK TEA BASE","GR"],
-  [16,"MILK TEA BASE LOKAL","GR"],[17,"EARL GREY MILK TEA BASE","GR"],[18,"EARL GREY TEA BASE","GR"],
-  [24,"GREEN TEA LOKAL BASE","GR"],[25,"BLACK TEA BASE LOKAL","GR"],
-  [26,"EARL GREY MILK TEA LOKAL BASE","GR"],[27,"EARL GREY TEA LOKAL BASE","GR"],
-  [19,"WINTER MELON BASE","ML"],[20,"HONEY BASE","ML"],[21,"MILK COFFEE BASE","GR"],
-  [22,"BLACK COFFEE BASE","GR"],[28,"MILK COFFEE BERAGAM BASE","GR"],
-  [32,"PEARL BASE","KG"],[39,"MINI PEARL BASE","GR"],[30,"AI YU BASE","GR"],
-  [29,"HERBAL JELLY BASE","GR"],[31,"PUDDING BASE","GR"],[37,"CHEESE CAKE PUDDING","GR"],
-  [33,"MILK FOAM BASE","GR"],[36,"CHEESE FOAM BASE","GR"],[34,"PISTACHIO MILK FOAM BASE","GR"],
-  [35,"BANANA FOAM BASE","GR"],[38,"COFFEE MILK FOAM BASE","GR"],[40,"PEACH YOGHURT BASE","ML"],[41,"LYCHYEE BASE","GR"]
-];
+const skus = skuCatalogue;
 const mode = document.body.dataset.report;
-const storageKey = `gc-report-v1:${localStorage.getItem("gc_outlet") || "TP6"}:${mode}:${dateKey}`;
+const session = gcSessionValid(gcSession()) ? gcSession() : null;
+const outletCode = session?.outlet || localStorage.getItem("gc_outlet") || "TP6";
+const storageKey = `gc-report-v1:${outletCode}:${mode}:${dateKey}`;
 let ledger;
 try { ledger = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { ledger = {}; }
 const format = n => new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(n);
-const unit = s => mode === "waste" && skus.indexOf(s)<13 ? "ML" : s[2];
+const unit = s => mode === "waste" ? s.wasteUom : s.uom;
 document.querySelector(".sheet-heading").remove();
 document.querySelector(".sheet").setAttribute("aria-label","Daftar SKU");
 document.querySelector(".sheet").removeAttribute("aria-labelledby");
@@ -53,25 +43,25 @@ function render() {
   expandedRow = null;
   list.replaceChildren();
   skus.forEach(s => {
-    const entry = ledger[s[0]];
+    const entry = ledger[s.id];
     const row = document.createElement("li");
     row.className = "result";
     const total = entry?.total || 0;
     const when = entry?.last ? `Last ${mode} · ${new Date(entry.last).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}` : `No ${mode} today`;
-    row.innerHTML = `<div class="number ${total>=10000?"long":""}"><b>${format(total)}</b><small>${unit(s)}</small></div><div class="sku-info"><h2 class="name">${s[1]}</h2><p class="last">${when}</p></div><button class="add" aria-label="Tambah ${mode} ${s[1]}">+</button>`;
+    row.innerHTML = `<div class="number ${total>=10000?"long":""}"><b>${format(total)}</b><small>${unit(s)}</small></div><div class="sku-info"><h2 class="name">${s.name}</h2><p class="last">${when}</p></div><button class="add" aria-label="Tambah ${mode} ${s.name}">+</button>`;
     if (mode === "waste") {
       row.querySelector("button").innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7M14 10v7"/></svg>`;
-      row.querySelector("button").setAttribute("aria-label", `Catat waste ${s[1]}`);
+      row.querySelector("button").setAttribute("aria-label", `Catat waste ${s.name}`);
     }
     row.querySelector("button").onclick = () => openPad(s);
     const toggle = document.createElement("button");
     toggle.className = "sku-toggle";
-    toggle.setAttribute("aria-label",`Detail ${mode} ${s[1]}`);
+    toggle.setAttribute("aria-label",`Detail ${mode} ${s.name}`);
     toggle.setAttribute("aria-expanded","false");
-    toggle.setAttribute("aria-controls",`entries-${s[0]}`);
+    toggle.setAttribute("aria-controls",`entries-${s.id}`);
     const details = document.createElement("div");
     details.className = "entry-details";
-    details.id = `entries-${s[0]}`;
+    details.id = `entries-${s.id}`;
     details.inert = true;
     const inner = document.createElement("div");
     inner.className = "entry-inner";
@@ -133,7 +123,7 @@ dialog.className = "quantity-dialog";
 dialog.innerHTML = `<header class="pad-header"><div><p>Tambah ${mode}</p><h2 id="pad-title"></h2></div><button type="button" class="dismiss" aria-label="Tutup">×</button></header><div class="quantity"><output id="amount">0</output><span id="unit"></span></div><p class="preview" aria-live="polite"></p><div class="keypad"></div><p class="pad-error" role="alert"></p><button class="save">Tambahkan</button>`;
 dialog.setAttribute("aria-labelledby","pad-title");
 document.body.appendChild(dialog);
-let activeSku, digits = "", editIndex = null;
+let activeSku, digits = "", editIndex = null, pendingOversize = false;
 function dialogClose(d){
   if(matchMedia("(prefers-reduced-motion:reduce)").matches){d.close();return}
   d.classList.add("closing");
@@ -149,16 +139,18 @@ for (const key of ["1","2","3","4","5","6","7","8","9",",","0","⌫"]) {
 }
 function openPad(s,index = null) {
   activeSku = s; editIndex = index;
-  digits = index === null ? "" : String(ledger[s[0]].entries[index].qty);
+  pendingOversize = false;
+  digits = index === null ? "" : String(ledger[s.id].entries[index].qty);
   dialog.querySelector(".pad-header p").textContent = `${index === null ? "Tambah" : "Edit"} ${mode}`;
   dialog.querySelector(".save").textContent = index === null ? "Tambahkan" : "Simpan perubahan";
-  dialog.querySelector("#pad-title").textContent = s[1];
+  dialog.querySelector("#pad-title").textContent = s.name;
   dialog.querySelector("#unit").textContent = unit(s);
   dialog.querySelector(".pad-error").textContent = "";
   updatePad();
   dialog.showModal();
 }
 function input(key) {
+  pendingOversize = false;
   if (key === "⌫") digits = digits.slice(0,-1);
   else if (key === ",") { if (!digits.includes(".")) digits = (digits || "0")+"."; }
   else if (/^\d$/.test(key)) {
@@ -171,8 +163,8 @@ function input(key) {
 dialog.querySelector(".dismiss").onclick=()=>dialogClose(dialog);
 function updatePad() {
   const value = Number(digits) || 0;
-  const oldQty = editIndex === null ? 0 : ledger[activeSku[0]].entries[editIndex].qty;
-  const total = (ledger[activeSku[0]]?.total || 0)-oldQty;
+  const oldQty = editIndex === null ? 0 : ledger[activeSku.id].entries[editIndex].qty;
+  const total = (ledger[activeSku.id]?.total || 0)-oldQty;
   dialog.querySelector("#amount").textContent = (digits || "0").replace(".",",");
   dialog.querySelector(".preview").textContent = `${format(total)} + ${format(value)} = ${format(total+value)} ${unit(activeSku)}`;
   dialog.querySelector(".save").disabled = value<=0 || total+value>999999.99;
@@ -180,7 +172,14 @@ function updatePad() {
 dialog.querySelector(".save").onclick = () => {
   const value = Number(digits);
   if (!(value>0)) return;
-  const previous = ledger[activeSku[0]];
+  if (value > activeSku.maxQty && !pendingOversize) {
+    pendingOversize = true;
+    dialog.querySelector(".save").textContent = "超過確認: 追加する";
+    dialog.querySelector(".pad-error").textContent = `通常バッチ上限 ${format(activeSku.maxQty)} ${unit(activeSku)} を超えています`;
+    return;
+  }
+  pendingOversize = false;
+  const previous = ledger[activeSku.id];
   const oldQty = editIndex === null ? 0 : previous.entries[editIndex].qty;
   const total = Math.round(((previous?.total || 0)-oldQty+value)*100)/100;
   if(total>999999.99)return;
@@ -188,7 +187,7 @@ dialog.querySelector(".save").onclick = () => {
   const entries = [...(previous?.entries || [])];
   if (editIndex === null) entries.push({qty:value,timestamp});
   else entries[editIndex] = {...entries[editIndex],qty:value,updatedAt:timestamp};
-  const next = {...ledger,[activeSku[0]]:{total,last:entries.at(-1)?.timestamp || null,entries}};
+  const next = {...ledger,[activeSku.id]:{total,last:entries.at(-1)?.timestamp || null,entries}};
   try { localStorage.setItem(storageKey,JSON.stringify(next)); }
   catch { dialog.querySelector(".pad-error").textContent = "Penyimpanan gagal. Coba lagi."; return; }
   ledger = next;
@@ -213,8 +212,8 @@ deleteDialog.addEventListener("cancel",e=>{e.preventDefault();dialogClose(delete
 let pendingDelete = null;
 function openDelete(s,index) {
   pendingDelete = {s,index};
-  const entry = ledger[s[0]], item = entry.entries[index];
-  deleteDialog.querySelector("h3").textContent = s[1];
+  const entry = ledger[s.id], item = entry.entries[index];
+  deleteDialog.querySelector("h3").textContent = s.name;
   const values = [
     ["Tanggal laporan",dateLabel.textContent],
     ["Waktu input",new Date(item.timestamp).toLocaleString("id-ID",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})],
@@ -234,67 +233,65 @@ deleteDialog.querySelector(".cancel-delete").onclick=()=>dialogClose(deleteDialo
 deleteDialog.querySelector(".confirm-delete").onclick=()=>{
   if(!pendingDelete)return;
   const {s,index}=pendingDelete;
-  const entry=ledger[s[0]],item=entry.entries[index];
+  const entry=ledger[s.id],item=entry.entries[index];
   const remaining=entry.entries.filter((_,i)=>i!==index);
-  const next={...ledger,[s[0]]:{...entry,total:Math.max(0,Math.round((entry.total-item.qty)*100)/100),entries:remaining,last:remaining.at(-1)?.timestamp||null}};
+  const next={...ledger,[s.id]:{...entry,total:Math.max(0,Math.round((entry.total-item.qty)*100)/100),entries:remaining,last:remaining.at(-1)?.timestamp||null}};
   try{localStorage.setItem(storageKey,JSON.stringify(next));}
   catch{deleteDialog.querySelector(".delete-error").textContent="Penyimpanan gagal. Input belum dihapus. Coba lagi.";return;}
   ledger=next;
   dialogClose(deleteDialog);
   pendingDelete=null;
   render();
-  syncSkuToN8n(s, next[s[0]].total);
+  syncSkuToN8n(s, next[s.id].total);
   const toggle=list.children[skus.indexOf(s)].querySelector(".sku-toggle");
   toggle.click();toggle.focus();
 };
 deleteDialog.addEventListener("click",e=>e.stopPropagation());
 render();
 
-// --- n8n Backend Sync (Oracle VM 24/7) ---
-const N8N_BASE = location.hostname === "kitchen.gongcha-id.app" ? "https://kitchen.gongcha-id.app/webhook" : "http://130.162.193.104:5678/webhook";
-const API_KEY = "9e83298c6ba14f91ad587403";
-const outletCode = localStorage.getItem("gc_outlet") || "TP6";
+// --- n8n Backend Sync (via assets/n8n-client.js, same-origin /webhook proxy) ---
 const n8nType = mode === "production" ? "produksi" : "waste";
 
 async function syncSkuToN8n(sku, newTotal) {
+  if (!session) return; // tanpa sesi → mode lokal saja
   try {
-    const res = await fetch(`${N8N_BASE}/prod-waste-submit`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        key: API_KEY,
-        outlet: outletCode,
-        date: dateKey,
-        type: n8nType,
-        operation: "modify",
-        items: [{
-          row: mode === "waste" ? sku[0] + 33 : sku[0],
-          name: sku[1],
-          qty: newTotal,
-          uom: unit(sku)
-        }]
-      })
+    await n8nSubmit({
+      outlet: outletCode,
+      session: session.token,
+      date: dateKey,
+      type: n8nType,
+      operation: "modify",
+      items: [{
+        row: mode === "waste" ? sku.id + WASTE_ROW_OFFSET : sku.id,
+        name: sku.name,
+        qty: newTotal,
+        uom: unit(sku)
+      }]
     });
-    if (!res.ok) console.warn("n8n sync non-200:", res.status);
   } catch (_) {}
 }
 
 (async function hydrateFromN8n() {
   try {
-    const res = await fetch(`${N8N_BASE}/prod-waste-state?outlet=${encodeURIComponent(outletCode)}&date=${dateKey}&key=${API_KEY}`);
-    if (!res.ok) return;
-    const data = await res.json();
+    let data;
+    if (session) {
+      const res = await fetch(`${N8N_API}/prod-waste-state?outlet=${encodeURIComponent(outletCode)}&date=${dateKey}&session=${encodeURIComponent(session?.token || "")}`, { cache: "no-store" });
+      if (!res.ok) return;
+      data = await res.json();
+    } else {
+      data = await n8nGetState(outletCode, dateKey);
+    }
     const serverTotals = data?.totals?.[n8nType] || {};
     const serverLogs = (data?.logs || []).filter(l => l.type === n8nType);
     let changed = false;
     skus.forEach(s => {
-      const srvTotal = Number(serverTotals[s[1]]);
-      if (srvTotal > 0 && (!ledger[s[0]] || ledger[s[0]].total !== srvTotal)) {
-        const skuLogs = serverLogs.filter(l => l.sku === s[1]).map(l => ({
+      const srvTotal = Number(serverTotals[s.name]);
+      if (srvTotal > 0 && (!ledger[s.id] || ledger[s.id].total !== srvTotal)) {
+        const skuLogs = serverLogs.filter(l => l.sku === s.name).map(l => ({
           qty: l.qty,
           timestamp: l.timestamp ? l.timestamp.replace(" ", "T") + "+07:00" : new Date().toISOString()
         }));
-        ledger[s[0]] = {
+        ledger[s.id] = {
           total: srvTotal,
           last: skuLogs[0]?.timestamp || new Date().toISOString(),
           entries: skuLogs.length ? skuLogs : [{ qty: srvTotal, timestamp: new Date().toISOString() }]
