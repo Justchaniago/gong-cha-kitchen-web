@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Gong Cha Kitchen — Outlet Access</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --stage-bg: #97acff;
+      --stage-star: #879df5;
+      --cobalt: #193498;
+      --cobalt-deep: #13287a;
+      --cobalt-card: rgba(255, 255, 255, 0.1);
+      --cobalt-border: rgba(255, 255, 255, 0.18);
+      --lime: #cdf573;
+      --lime-bright: #d8fa88;
+      --lime-press: #b8e459;
+      --mint: #b7f4e6;
+      --pink: #f573c4;
+      --periwinkle: #7d96f8;
+      --cream-dot: #eff7c2;
+      --ink: #12141c;
+      --ink-soft: #525866;
+      --surface: #ffffff;
+      --surface-muted: #f4f6fb;
+      --font-display: "Fredoka", system-ui, sans-serif;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--stage-bg);
+      color: #ffffff;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient Starburst Stage (Desktop Presentation) */
+    .stage-bg-svg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Device Frame on Desktop, Full Bleed on Mobile */
+    .device-frame {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 404px;
+      height: 852px;
+      max-height: 94dvh;
+      background: var(--cobalt);
+      border-radius: 48px;
+      padding: 18px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow:
+        0 0 0 10px #161822,
+        0 0 0 12px #3b4054,
+        0 34px 80px rgba(13, 24, 74, 0.45);
+      overflow: hidden;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        background: var(--cobalt);
+      }
+      .stage-bg-svg {
+        display: none;
+      }
+      .device-frame {
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+      }
+      .dynamic-island {
+        display: none !important;
+      }
+    }
+
+    /* Subtle Dynamic Island & Status Row for Desktop Preview */
+    .top-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      opacity: 0.92;
+      flex-shrink: 0;
+    }
+
+    .dynamic-island {
+      width: 96px;
+      height: 26px;
+      background: #0d0f17;
+      border-radius: 999px;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Hero Editorial Headline */
+    .hero-copy {
+      position: relative;
+      z-index: 2;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .hero-headline {
+      font-family: var(--font-display);
+      font-size: 33px;
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.01em;
+      color: var(--lime);
+      margin: 0;
+      text-transform: uppercase;
+    }
+
+    .hero-headline .highlight-mint {
+      color: var(--mint);
+    }
+
+    /* Mascot Stage */
+    .illustration-stage {
+      position: relative;
+      flex: 1;
+      min-height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    /* Floating Stickers */
+    .sticker-mint {
+      position: absolute;
+      top: 12px;
+      left: 0;
+      background: var(--mint);
+      color: var(--cobalt-deep);
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      padding: 12px 22px;
+      border-radius: 999px;
+      transform: rotate(-11deg);
+      box-shadow: 0 10px 24px rgba(10, 22, 72, 0.22);
+      animation: floatSlow 4.2s ease-in-out infinite;
+      z-index: 3;
+    }
+
+    .sticker-star {
+      position: absolute;
+      top: -6px;
+      right: 2px;
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: floatReverse 4.8s ease-in-out infinite;
+      z-index: 3;
+    }
+
+    .sticker-star svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .sticker-star span {
+      position: relative;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      transform: rotate(9deg);
+    }
+
+    .orb-pink {
+      position: absolute;
+      right: 12px;
+      top: 94px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--pink);
+      z-index: 1;
+    }
+
+    .orb-peri {
+      position: absolute;
+      left: -10px;
+      bottom: 42px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(125, 150, 248, 0.35);
+      z-index: 1;
+    }
+
+    .orb-cream {
+      position: absolute;
+      left: 112px;
+      top: 2px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--cream-dot);
+      z-index: 1;
+    }
+
+    .mascot-svg {
+      position: relative;
+      z-index: 2;
+      width: 224px;
+      height: 204px;
+      margin-top: 26px;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(0 16px 26px rgba(9, 19, 66, 0.28));
+    }
+
+    .mascot-svg.bounce {
+      transform: translateY(-7px) scale(1.03);
+    }
+
+    .mascot-svg.shake {
+      animation: headShake 0.42s ease;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: rotate(-11deg) translateY(0); }
+      50% { transform: rotate(-9deg) translateY(-5px); }
+    }
+
+    @keyframes floatReverse {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(5px) rotate(4deg); }
+    }
+
+    @keyframes headShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-3deg); }
+      40% { transform: translateX(8px) rotate(3deg); }
+      60% { transform: translateX(-6px) rotate(-2deg); }
+      80% { transform: translateX(6px) rotate(2deg); }
+    }
+
+    /* Bottom Control Dock */
+    .access-dock {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    /* Custom Non-Native Dropdown Trigger */
+    .custom-dropdown {
+      position: relative;
+    }
+
+    .outlet-trigger {
+      width: 100%;
+      background: var(--surface);
+      color: var(--ink);
+      border: none;
+      border-radius: 20px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      box-shadow: 0 10px 26px rgba(10, 21, 70, 0.22);
+      transition: transform 0.14s ease, box-shadow 0.18s ease;
+    }
+
+    .outlet-trigger:active {
+      transform: scale(0.985);
+    }
+
+    .outlet-trigger-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .outlet-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: var(--lime);
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+
+    .outlet-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .outlet-eyebrow {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+    }
+
+    .outlet-selected-name {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .outlet-chevron {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--surface-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      flex-shrink: 0;
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s ease;
+    }
+
+    .outlet-trigger[aria-expanded="true"] .outlet-chevron {
+      transform: rotate(180deg);
+      background: var(--lime);
+    }
+
+    /* Custom Animated Dropdown Menu (Floating Upward Card) */
+    .outlet-menu-backdrop {
+      position: absolute;
+      inset: -600px -40px -40px -40px;
+      background: rgba(11, 20, 62, 0.42);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 10;
+    }
+
+    .outlet-menu-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .outlet-menu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 10px);
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 10px;
+      box-shadow: 0 22px 50px rgba(8, 16, 54, 0.38);
+      opacity: 0;
+      transform: translateY(14px) scale(0.96);
+      transform-origin: bottom center;
+      pointer-events: none;
+      transition:
+        opacity 0.2s ease,
+        transform 0.26s cubic-bezier(0.34, 1.45, 0.64, 1);
+      z-index: 20;
+    }
+
+    .outlet-menu.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .menu-header {
+      padding: 6px 10px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .outlet-option {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 10px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      text-align: left;
+      transition: background 0.14s ease, transform 0.1s ease;
+    }
+
+    .outlet-option + .outlet-option {
+      margin-top: 3px;
+    }
+
+    .outlet-option:hover {
+      background: var(--surface-muted);
+    }
+
+    .outlet-option:active {
+      transform: scale(0.985);
+    }
+
+    .outlet-option[aria-selected="true"] {
+      background: #141622;
+      color: #ffffff;
+    }
+
+    .opt-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .opt-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .opt-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      display: block;
+      color: inherit;
+    }
+
+    .opt-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      display: block;
+    }
+
+    .outlet-option[aria-selected="true"] .opt-sub {
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .opt-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--lime);
+      color: var(--ink);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .outlet-option[aria-selected="true"] .opt-check {
+      display: flex;
+    }
+
+    /* Custom PIN Trigger & 4-Slot Display */
+    .pin-card {
+      background: var(--cobalt-card);
+      border: 1.5px solid var(--cobalt-border);
+      border-radius: 20px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .pin-card.active {
+      border-color: var(--lime);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .pin-card.error {
+      border-color: var(--pink);
+      background: rgba(245, 115, 196, 0.16);
+    }
+
+    .pin-label-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .pin-eyebrow {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    .pin-status {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .pin-card.error .pin-status {
+      color: #ffb8e4;
+    }
+
+    .pin-slots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pin-slot {
+      width: 38px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(11, 21, 68, 0.55);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: var(--lime);
+      transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .pin-slot.filled {
+      background: var(--lime);
+      border-color: var(--lime);
+      transform: scale(1.05);
+    }
+
+    .pin-slot.filled::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+
+    .pin-slot.cursor {
+      border-color: var(--mint);
+      box-shadow: 0 0 0 3px rgba(183, 244, 230, 0.2);
+    }
+
+    /* Slide-Up Custom Tactile Keypad */
+    .keypad-drawer {
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 26px;
+      padding: 0 12px;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition:
+        max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease,
+        padding 0.25s ease;
+    }
+
+    .keypad-drawer.open {
+      max-height: 250px;
+      opacity: 1;
+      padding: 12px;
+      box-shadow: 0 16px 38px rgba(8, 16, 54, 0.32);
+    }
+
+    .keypad-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .keypad-close {
+      border: none;
+      background: var(--surface-muted);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .key-btn {
+      border: none;
+      background: var(--surface-muted);
+      color: var(--ink);
+      height: 42px;
+      border-radius: 13px;
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s ease, transform 0.08s ease;
+    }
+
+    .key-btn:active {
+      background: var(--lime);
+      transform: scale(0.93);
+    }
+
+    .key-btn.key-muted {
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+
+    /* Signature Charmi Lime CTA Button */
+    .cta-btn {
+      width: 100%;
+      height: 56px;
+      border: none;
+      border-radius: 18px;
+      background: var(--lime);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 12px 28px rgba(8, 17, 58, 0.28);
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s ease;
+    }
+
+    .cta-btn:hover {
+      background: var(--lime-bright);
+    }
+
+    .cta-btn:active {
+      transform: scale(0.975);
+      background: var(--lime-press);
+    }
+
+    .cta-btn.ready {
+      box-shadow: 0 0 0 4px rgba(205, 245, 115, 0.28), 0 14px 30px rgba(8, 17, 58, 0.32);
+    }
+  </style>
+</head>
+<body>
+  <!-- Periwinkle Starburst Backdrop matching Charmi shot -->
+  <svg class="stage-bg-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <polygon fill="#889ef6" points="980,-40 1015,75 1130,30 1055,130 1180,165 1060,210 1135,310 1015,260 985,380 940,260 825,315 895,210 775,170 895,125 820,25 940,75" />
+    <polygon fill="#889ef6" points="250,610 285,725 400,680 325,780 450,815 330,860 405,960 285,910 255,1030 210,910 95,965 165,860 45,820 165,775 90,675 210,725" />
+    <circle cx="180" cy="140" r="38" fill="#889ef6" />
+  </svg>
+
+  <main class="device-frame">
+    <!-- Status Chrome -->
+    <div class="top-chrome" aria-hidden="true">
+      <span>9:41</span>
+      <div class="dynamic-island"></div>
+      <div class="status-icons">
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="1"/><rect x="4" y="5" width="2.5" height="6" rx="1"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="1"/><rect x="12" y="0" width="2.5" height="11" rx="1"/></svg>
+        <svg width="22" height="11" viewBox="0 0 22 11" fill="none"><rect x="0.75" y="0.75" width="18" height="9.5" rx="2.75" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="2.5" width="14.5" height="6" rx="1.4" fill="currentColor"/><path d="M20.2 3.8v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+
+    <!-- Editorial Headline -->
+    <header class="hero-copy">
+      <h1 class="hero-headline">
+        FRESH BREW<br />
+        LOG WITH<br />
+        <span class="highlight-mint">GONG CHA</span>
+      </h1>
+    </header>
+
+    <!-- Mascot & Playful Stickers -->
+    <section class="illustration-stage" aria-hidden="true">
+      <div class="orb-cream"></div>
+      <div class="orb-pink"></div>
+      <div class="orb-peri"></div>
+
+      <div class="sticker-mint" id="stickerText">Let's prep!</div>
+
+      <div class="sticker-star">
+        <svg viewBox="0 0 100 100" fill="none">
+          <polygon fill="#CDF573" points="50,2 61,25 86,14 77,39 98,52 76,64 85,89 60,78 49,98 38,77 13,87 23,63 2,50 24,38 15,13 39,24" />
+        </svg>
+        <span id="starBadgeText">Shift!</span>
+      </div>
+
+      <!-- Charmi-Inspired Headphone Mascot -->
+      <svg class="mascot-svg" id="mascotSvg" viewBox="0 0 240 215" fill="none">
+        <!-- Left Arm -->
+        <path d="M54 128 C34 134, 26 144, 18 142" stroke="#12141C" stroke-width="4.2" stroke-linecap="round"/>
+        <circle cx="16" cy="142" r="6.5" fill="#12141C"/>
+        <!-- Right Arm -->
+        <path d="M188 126 C206 134, 214 142, 222 140" stroke="#12141C" stroke-width="4.2" stroke-linecap="round"/>
+        <circle cx="224" cy="140" r="6.5" fill="#12141C"/>
+
+        <!-- Left Leg -->
+        <path d="M92 162 L90 198" stroke="#12141C" stroke-width="4.2" stroke-linecap="round"/>
+        <ellipse cx="83" cy="200" rx="11" ry="4.5" fill="#12141C"/>
+        <!-- Right Leg -->
+        <path d="M148 162 L150 198" stroke="#12141C" stroke-width="4.2" stroke-linecap="round"/>
+        <ellipse cx="157" cy="200" rx="11" ry="4.5" fill="#12141C"/>
+
+        <!-- Rounded Lime Body (slightly tilted like Charmi) -->
+        <g transform="rotate(-2 120 105)">
+          <rect x="46" y="42" width="146" height="122" rx="28" fill="#CDF573"/>
+
+          <!-- Headphone Band -->
+          <path d="M104 42 C112 8, 174 10, 184 78" stroke="#12141C" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+
+          <!-- Eyes & Smile Group (reactive) -->
+          <g id="mascotFace" transform="translate(0, 0)">
+            <circle cx="96" cy="103" r="5.2" fill="#12141C"/>
+            <circle cx="94.5" cy="101.3" r="1.6" fill="#FFFFFF"/>
+
+            <circle cx="130" cy="103" r="5.2" fill="#12141C"/>
+            <circle cx="128.5" cy="101.3" r="1.6" fill="#FFFFFF"/>
+
+            <path id="mascotMouth" d="M107 108 Q113 116 119 108" stroke="#12141C" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+          </g>
+
+          <!-- Headphone Earcup on Right -->
+          <circle cx="176" cy="99" r="24" fill="#CDF573" stroke="#12141C" stroke-width="3.6"/>
+          <circle cx="170" cy="97" r="7.5" fill="none" stroke="#12141C" stroke-width="3.2"/>
+        </g>
+      </svg>
+    </section>
+
+    <!-- Custom Controls Dock -->
+    <section class="access-dock">
+      <!-- 1. Custom Non-Native Outlet Dropdown -->
+      <div class="custom-dropdown">
+        <div class="outlet-menu-backdrop" id="menuBackdrop"></div>
+
+        <div class="outlet-menu" id="outletMenu" role="listbox" aria-label="Daftar Outlet Gong Cha">
+          <div class="menu-header">
+            <span>Pilih Lokasi Outlet</span>
+            <span>4 Active</span>
+          </div>
+
+          <button type="button" class="outlet-option" role="option" data-code="TP6" data-name="Tunjungan Plaza 6" data-color="#CDF573" aria-selected="true">
+            <div class="opt-left">
+              <span class="opt-badge" style="background:#CDF573">TP6</span>
+              <span>
+                <span class="opt-title">Gong Cha TP6</span>
+                <span class="opt-sub">Surabaya • Tunjungan Plaza 6</span>
+              </span>
+            </div>
+            <span class="opt-check">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+          </button>
+
+          <button type="button" class="outlet-option" role="option" data-code="CP" data-name="Central Park" data-color="#F573C4" aria-selected="false">
+            <div class="opt-left">
+              <span class="opt-badge" style="background:#F573C4">CP</span>
+              <span>
+                <span class="opt-title">Gong Cha Central Park</span>
+                <span class="opt-sub">Jakarta Barat • LG Floor</span>
+              </span>
+            </div>
+            <span class="opt-check">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+          </button>
+
+          <button type="button" class="outlet-option" role="option" data-code="GI" data-name="Grand Indonesia" data-color="#B7F4E6" aria-selected="false">
+            <div class="opt-left">
+              <span class="opt-badge" style="background:#B7F4E6">GI</span>
+              <span>
+                <span class="opt-title">Gong Cha Grand Indonesia</span>
+                <span class="opt-sub">Jakarta Pusat • West Mall</span>
+              </span>
+            </div>
+            <span class="opt-check">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+          </button>
+
+          <button type="button" class="outlet-option" role="option" data-code="KK" data-name="Kota Kasablanka" data-color="#9EB2FF" aria-selected="false">
+            <div class="opt-left">
+              <span class="opt-badge" style="background:#9EB2FF">KK</span>
+              <span>
+                <span class="opt-title">Gong Cha Kota Kasablanka</span>
+                <span class="opt-sub">Jakarta Selatan • Food Society</span>
+              </span>
+            </div>
+            <span class="opt-check">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <button type="button" class="outlet-trigger" id="outletTrigger" aria-haspopup="listbox" aria-expanded="false">
+          <div class="outlet-trigger-left">
+            <div class="outlet-avatar" id="selectedBadge">TP6</div>
+            <div class="outlet-meta">
+              <span class="outlet-eyebrow">Outlet Aktif</span>
+              <span class="outlet-selected-name" id="selectedName">Gong Cha Tunjungan Plaza 6</span>
+            </div>
+          </div>
+          <div class="outlet-chevron">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </button>
+      </div>
+
+      <!-- 2. Custom Tactile 4-Slot PIN Bar -->
+      <div class="pin-card" id="pinCard" role="button" tabindex="0" aria-label="Masukkan 4 digit PIN outlet">
+        <div class="pin-label-col">
+          <span class="pin-eyebrow">PIN Kitchen</span>
+          <span class="pin-status" id="pinStatusText">Tap untuk isi PIN (1234)</span>
+        </div>
+        <div class="pin-slots" id="pinSlots">
+          <div class="pin-slot"></div>
+          <div class="pin-slot"></div>
+          <div class="pin-slot"></div>
+          <div class="pin-slot"></div>
+        </div>
+      </div>
+
+      <!-- Slide-up Custom Numpad (Zero Native Input!) -->
+      <div class="keypad-drawer" id="keypadDrawer">
+        <div class="keypad-top">
+          <span>Masukkan 4-Digit PIN</span>
+          <button type="button" class="keypad-close" id="closeKeypadBtn">Selesai</button>
+        </div>
+        <div class="keypad-grid" id="keypadGrid">
+          <button type="button" class="key-btn" data-key="1">1</button>
+          <button type="button" class="key-btn" data-key="2">2</button>
+          <button type="button" class="key-btn" data-key="3">3</button>
+          <button type="button" class="key-btn" data-key="4">4</button>
+          <button type="button" class="key-btn" data-key="5">5</button>
+          <button type="button" class="key-btn" data-key="6">6</button>
+          <button type="button" class="key-btn" data-key="7">7</button>
+          <button type="button" class="key-btn" data-key="8">8</button>
+          <button type="button" class="key-btn" data-key="9">9</button>
+          <button type="button" class="key-btn key-muted" data-key="clear">Reset</button>
+          <button type="button" class="key-btn" data-key="0">0</button>
+          <button type="button" class="key-btn key-muted" data-key="back" aria-label="Hapus">⌫</button>
+        </div>
+      </div>
+
+      <!-- 3. Signature Charmi CTA Button -->
+      <button type="button" class="cta-btn" id="loginBtn">
+        <span>Get Started</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </section>
+  </main>
+
+  <script>
+    const OUTLET_PINS = { TP6: "1234", CP: "1234", GI: "1234", KK: "1234" };
+
+    const state = {
+      outletCode: "TP6",
+      outletName: "Gong Cha Tunjungan Plaza 6",
+      pin: "",
+      menuOpen: false,
+      keypadOpen: false
+    };
+
+    const outletTrigger = document.getElementById("outletTrigger");
+    const outletMenu = document.getElementById("outletMenu");
+    const menuBackdrop = document.getElementById("menuBackdrop");
+    const selectedBadge = document.getElementById("selectedBadge");
+    const selectedName = document.getElementById("selectedName");
+    const starBadgeText = document.getElementById("starBadgeText");
+    const stickerText = document.getElementById("stickerText");
+    const mascotSvg = document.getElementById("mascotSvg");
+    const mascotMouth = document.getElementById("mascotMouth");
+    const pinCard = document.getElementById("pinCard");
+    const pinStatusText = document.getElementById("pinStatusText");
+    const pinSlots = Array.from(document.querySelectorAll(".pin-slot"));
+    const keypadDrawer = document.getElementById("keypadDrawer");
+    const loginBtn = document.getElementById("loginBtn");
+
+    function toggleDropdown(force) {
+      state.menuOpen = force !== undefined ? force : !state.menuOpen;
+      outletTrigger.setAttribute("aria-expanded", String(state.menuOpen));
+      outletMenu.classList.toggle("open", state.menuOpen);
+      menuBackdrop.classList.toggle("open", state.menuOpen);
+      if (state.menuOpen) toggleKeypad(false);
+    }
+
+    function toggleKeypad(force) {
+      state.keypadOpen = force !== undefined ? force : !state.keypadOpen;
+      keypadDrawer.classList.toggle("open", state.keypadOpen);
+      pinCard.classList.toggle("active", state.keypadOpen);
+    }
+
+    outletTrigger.addEventListener("click", () => toggleDropdown());
+    menuBackdrop.addEventListener("click", () => toggleDropdown(false));
+
+    outletMenu.addEventListener("click", (e) => {
+      const opt = e.target.closest(".outlet-option");
+      if (!opt) return;
+
+      state.outletCode = opt.dataset.code;
+      state.outletName = `Gong Cha ${opt.dataset.name}`;
+      selectedBadge.textContent = state.outletCode;
+      selectedBadge.style.background = opt.dataset.color;
+      selectedName.textContent = state.outletName;
+      starBadgeText.textContent = state.outletCode + "!";
+
+      document.querySelectorAll(".outlet-option").forEach(el => {
+        el.setAttribute("aria-selected", el === opt ? "true" : "false");
+      });
+
+      mascotSvg.classList.add("bounce");
+      setTimeout(() => mascotSvg.classList.remove("bounce"), 280);
+
+      toggleDropdown(false);
+      if (state.pin.length < 4) toggleKeypad(true);
+    });
+
+    pinCard.addEventListener("click", () => toggleKeypad());
+    document.getElementById("closeKeypadBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleKeypad(false);
+    });
+
+    function renderPin() {
+      pinCard.classList.remove("error");
+      pinSlots.forEach((slot, idx) => {
+        const filled = idx < state.pin.length;
+        slot.classList.toggle("filled", filled);
+        slot.classList.toggle("cursor", state.keypadOpen && idx === state.pin.length);
+      });
+
+      if (state.pin.length === 0) {
+        pinStatusText.textContent = "Tap untuk isi PIN (1234)";
+        mascotMouth.setAttribute("d", "M107 108 Q113 116 119 108");
+      } else if (state.pin.length < 4) {
+        pinStatusText.textContent = `${state.pin.length}/4 digit terisi...`;
+        mascotMouth.setAttribute("d", "M106 108 Q113 119 120 108");
+      } else {
+        pinStatusText.textContent = "PIN siap • Klik Get Started";
+        mascotMouth.setAttribute("d", "M104 107 Q113 122 122 107");
+      }
+
+      loginBtn.classList.toggle("ready", state.pin.length === 4);
+    }
+
+    function handleDigit(key) {
+      if (key === "clear") {
+        state.pin = "";
+      } else if (key === "back") {
+        state.pin = state.pin.slice(0, -1);
+      } else if (/^\d$/.test(key) && state.pin.length < 4) {
+        state.pin += key;
+        mascotSvg.classList.add("bounce");
+        setTimeout(() => mascotSvg.classList.remove("bounce"), 180);
+        if (state.pin.length === 4) {
+          setTimeout(() => toggleKeypad(false), 180);
+        }
+      }
+      renderPin();
+    }
+
+    document.getElementById("keypadGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".key-btn");
+      if (!btn) return;
+      handleDigit(btn.dataset.key);
+    });
+
+    // Physical keyboard support as well!
+    window.addEventListener("keydown", (e) => {
+      if (state.menuOpen && e.key === "Escape") {
+        toggleDropdown(false);
+        return;
+      }
+      if (/^\d$/.test(e.key)) handleDigit(e.key);
+      else if (e.key === "Backspace") handleDigit("back");
+      else if (e.key === "Enter" && state.pin.length === 4) attemptLogin();
+    });
+
+    function attemptLogin() {
+      if (state.pin.length < 4) {
+        toggleKeypad(true);
+        pinCard.classList.add("error");
+        pinStatusText.textContent = "Masukkan 4 digit PIN dulu!";
+        return;
+      }
+
+      if (OUTLET_PINS[state.outletCode] !== state.pin) {
+        pinCard.classList.add("error");
+        pinStatusText.textContent = "PIN salah! Coba 1234";
+        stickerText.textContent = "Oops, PIN!";
+        mascotMouth.setAttribute("d", "M107 114 Q113 107 119 114");
+        mascotSvg.classList.remove("shake");
+        void mascotSvg.offsetWidth;
+        mascotSvg.classList.add("shake");
+        state.pin = "";
+        setTimeout(renderPin, 550);
+        toggleKeypad(true);
+        return;
+      }
+
+      stickerText.textContent = "Welcome!";
+      localStorage.setItem("gc_outlet", state.outletCode);
+      localStorage.setItem("gc_outlet_name", state.outletName);
+      window.location.href = "index.html";
+    }
+
+    loginBtn.addEventListener("click", attemptLogin);
+    renderPin();
+  </script>
+</body>
+</html>

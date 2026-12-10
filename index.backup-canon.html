@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Gong Cha — Accumulative Production & Waste</title>
+  <style>
+    :root {
+      --bg-app: #f4f5f7;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eef0f4;
+      --text-primary: #111827;
+      --text-secondary: #6b7280;
+      --text-muted: #9ca3af;
+      --border: #e5e7eb;
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+      --accent-border: #a7f3d0;
+      --accent-hover: #047857;
+      --op-color: #059669;
+      --op-bg: #ecfdf5;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    }
+
+    [data-mode="waste"] {
+      --accent: #e11d48;
+      --accent-soft: #fff1f2;
+      --accent-border: #fecdd3;
+      --accent-hover: #be123c;
+    }
+
+    [data-op="add"] {
+      --op-color: var(--accent);
+      --op-bg: var(--accent-soft);
+    }
+    [data-op="reduce"] {
+      --op-color: #d97706;
+      --op-bg: #fffbeb;
+    }
+    [data-op="modify"] {
+      --op-color: #2563eb;
+      --op-bg: #eff6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::selection {
+      background: var(--op-color);
+      color: #ffffff;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--op-color);
+      outline-offset: 2px;
+    }
+
+    button, .chip, .seg-btn, .op-btn {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    input {
+      caret-color: var(--op-color);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: #dfe3ea;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+    }
+
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .brand-title h1 {
+      font-size: 15.5px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .history-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      padding: 6px 9px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.12s ease;
+    }
+
+    .history-btn:active {
+      background: var(--bg-subtle);
+    }
+
+    .history-badge {
+      background: var(--bg-subtle);
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .date-picker-wrap {
+      background: var(--bg-subtle);
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      transition: border-color 0.12s ease;
+    }
+
+    .date-picker-wrap:focus-within {
+      border-color: var(--op-color);
+      background: var(--bg-surface);
+    }
+
+    .date-input {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Mode Switcher */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      min-height: 32px;
+    }
+
+    .seg-btn:active {
+      transform: scale(0.98);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--bg-surface);
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Operation Bar (Add / Reduce / Modify) */
+    .op-bar {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 5px;
+      margin-bottom: 9px;
+    }
+
+    .op-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      text-align: center;
+      min-height: 32px;
+    }
+
+    .op-btn:active {
+      transform: scale(0.97);
+    }
+
+    .op-btn[aria-pressed="true"][data-op-val="add"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .op-btn[aria-pressed="true"][data-op-val="reduce"] {
+      background: #fffbeb;
+      border-color: #d97706;
+      color: #b45309;
+    }
+
+    .op-btn[aria-pressed="true"][data-op-val="modify"] {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+
+    /* Search */
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 32px 9px 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:focus {
+      border-color: var(--op-color);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--op-color) 15%, transparent);
+    }
+
+    .clear-search {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      font-size: 10px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clear-search.visible {
+      display: flex;
+    }
+
+    /* Chips */
+    .chips-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 9px 16px 4px;
+      scrollbar-width: none;
+    }
+
+    .chips-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .chip:active {
+      transform: scale(0.96);
+    }
+
+    .chip[aria-pressed="true"] {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      color: #ffffff;
+    }
+
+    /* SKU List */
+    .sku-list {
+      flex: 1;
+      padding: 8px 16px 104px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sku-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.15s ease, background 0.15s ease, opacity 0.2s ease;
+    }
+
+    .sku-card.has-recorded .recorded-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .sku-card.has-draft {
+      background: var(--op-bg);
+      border-color: var(--op-color);
+    }
+
+    .sku-card:focus-within {
+      border-color: var(--op-color);
+    }
+
+    .sku-list:has(.sku-card:focus-within) .sku-card:not(:focus-within) {
+      opacity: 0.5;
+    }
+
+    .sku-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .sku-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 4px;
+    }
+
+    .uom-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .recorded-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: #f3f4f6;
+      color: #374151;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .recorded-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .review-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .review-list::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 999px;
+    }
+
+    .sku-name {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .preview-delta {
+      margin-top: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--op-color);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Qty Stepper */
+    .qty-control {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: 10px;
+    }
+
+    .sku-card.has-draft .qty-control {
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 7px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .step-btn:active {
+      transform: scale(0.9);
+    }
+
+    .step-btn.plus {
+      background: var(--op-color);
+      color: #ffffff;
+    }
+
+    .qty-input {
+      width: 54px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      border-radius: 6px;
+      transition: background 0.12s ease;
+    }
+
+    .qty-input:focus {
+      background: var(--bg-surface);
+    }
+
+    .qty-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Bottom Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 430px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 11px 16px calc(11px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 25;
+    }
+
+    .summary-count {
+      font-size: 13.5px;
+      font-weight: 700;
+      display: block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .bar-actions {
+      display: flex;
+      gap: 7px;
+    }
+
+    .reset-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      padding: 9px 11px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .reset-btn:active {
+      background: var(--bg-subtle);
+    }
+
+    .submit-btn {
+      border: none;
+      background: var(--op-color);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .submit-btn:active {
+      transform: scale(0.97);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Native Modal Dialogs */
+    dialog:modal {
+      overscroll-behavior: contain;
+      margin: auto auto 0 auto;
+      width: 100%;
+      max-width: 430px;
+      border: none;
+      border-radius: 20px 20px 0 0;
+      padding: 0;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
+      animation: sheet-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes sheet-in {
+      from { transform: translateY(24px); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(2px);
+    }
+
+    .sheet-inner {
+      padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
+      max-height: 82dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: #d1d5db;
+      margin: 0 auto 12px;
+    }
+
+    .sheet-header {
+      margin-bottom: 12px;
+    }
+
+    .sheet-header h1 {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin: 0 0 3px;
+    }
+
+    .sheet-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .review-list {
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      max-height: 46dvh;
+    }
+
+    .review-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      gap: 8px;
+    }
+
+    .review-row:last-child {
+      border-bottom: none;
+    }
+
+    .review-math {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .review-math strong {
+      color: var(--op-color);
+      font-size: 13px;
+    }
+
+    .review-math small {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+
+    .sheet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      padding: 11px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .btn-secondary:active {
+      background: var(--bg-subtle);
+    }
+
+    .btn-primary {
+      border: none;
+      background: var(--op-color);
+      color: #ffffff;
+      padding: 11px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-state svg {
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #111827;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 60;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell" data-mode="produksi" data-op="add">
+    <header class="top-header">
+      <div class="brand-row">
+        <div class="brand-title">
+          <span class="brand-dot"></span>
+          <div>
+            <h1>Gong Cha TP6</h1>
+            <div class="brand-sub">Accumulative Sheet Sync</div>
+          </div>
+        </div>
+        <div class="header-controls">
+          <button type="button" class="history-btn" id="openHistoryBtn">
+            Riwayat <span class="history-badge" id="historyBadge">2</span>
+          </button>
+          <label class="date-picker-wrap" aria-label="Tanggal laporan">
+            <input type="date" id="reportDate" class="date-input" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Produksi vs Waste -->
+      <div class="segmented" role="group" aria-label="Tipe laporan">
+        <button type="button" class="seg-btn" id="btnProduksi" aria-pressed="true">Produksi</button>
+        <button type="button" class="seg-btn" id="btnWaste" aria-pressed="false">Waste</button>
+      </div>
+
+      <!-- Operation Bar: Add / Reduce / Modify -->
+      <div class="op-bar" id="opBar" role="group" aria-label="Mode aksi">
+        <button type="button" class="op-btn" data-op-val="add" aria-pressed="true">+ Tambah Batch</button>
+        <button type="button" class="op-btn" data-op-val="reduce" aria-pressed="false">− Kurangi</button>
+        <button type="button" class="op-btn" data-op-val="modify" aria-pressed="false">= Set Total</button>
+      </div>
+
+      <!-- Search -->
+      <div class="search-wrap">
+        <span class="search-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <input type="search" id="searchInput" class="search-input" placeholder="Cari SKU atau kode (egt, pearl, gt)..." />
+        <button type="button" id="clearSearch" class="clear-search" aria-label="Hapus pencarian">✕</button>
+      </div>
+    </header>
+
+    <div class="chips-bar" id="chipsBar" role="group" aria-label="Filter kategori"></div>
+    <main class="sku-list" id="skuList"></main>
+
+    <footer class="bottom-bar">
+      <div>
+        <span class="summary-count" id="draftCountText">0 perubahan</span>
+        <span class="summary-sub" id="opSubText">Aksi: + Tambah ke total tercatat</span>
+      </div>
+      <div class="bar-actions">
+        <button type="button" class="reset-btn" id="resetDraftBtn">Batal</button>
+        <button type="button" class="submit-btn" id="reviewBtn" disabled>Review & Simpan</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Review & Confirm Modal -->
+  <dialog id="reviewDialog" closedby="any" aria-labelledby="reviewTitle">
+    <div class="sheet-inner">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h1 id="reviewTitle">Konfirmasi Perubahan</h1>
+        <p class="sheet-subtitle" id="reviewSubtitle"></p>
+      </div>
+      <div class="review-list" id="reviewList"></div>
+      <form method="dialog" class="sheet-actions">
+        <button type="submit" value="cancel" class="btn-secondary" autofocus>Kembali</button>
+        <button type="button" id="confirmSendBtn" class="btn-primary">Simpan ke Sheet</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- History Log Modal -->
+  <dialog id="historyDialog" closedby="any" aria-labelledby="historyTitle">
+    <div class="sheet-inner">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h1 id="historyTitle">Riwayat Input Tanggal Ini</h1>
+        <p class="sheet-subtitle" id="historySubtitle"></p>
+      </div>
+      <div class="review-list" id="historyList"></div>
+      <form method="dialog">
+        <button type="submit" value="close" class="btn-secondary" style="width:100%" autofocus>Tutup</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const SKUS = [
+      { row: 10, name: "GREEN TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "gt green tea" },
+      { row: 11, name: "BLACK TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "bt black tea" },
+      { row: 12, name: "OOLONG TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "ot oolong" },
+      { row: 13, name: "OOLONG TEA LOKAL BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "ot local ot lokal" },
+      { row: 14, name: "ALISAN TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "at alisan" },
+      { row: 15, name: "MILK TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "mt milk tea" },
+      { row: 16, name: "MILK TEA BASE LOKAL", uom: "GR", cat: "Tea Base", step: 10, aliases: "mt local mt lokal" },
+      { row: 17, name: "EARL GREY MILK TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "egmt earl grey mt" },
+      { row: 18, name: "EARL GREY TEA BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "egt earl grey" },
+      { row: 24, name: "GREEN TEA LOKAL BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "gt local gt lokal" },
+      { row: 25, name: "BLACK TEA BASE LOKAL", uom: "GR", cat: "Tea Base", step: 10, aliases: "bt local bt lokal" },
+      { row: 26, name: "EARL GREY MILK TEA LOKAL BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "egmt local egmt lokal" },
+      { row: 27, name: "EARL GREY TEA LOKAL BASE", uom: "GR", cat: "Tea Base", step: 10, aliases: "egt local egt lokal" },
+
+      { row: 19, name: "WINTER MELON BASE", uom: "ML", cat: "Coffee & Syrup", step: 100, aliases: "wm wintermelon syrup" },
+      { row: 20, name: "HONEY BASE", uom: "ML", cat: "Coffee & Syrup", step: 100, aliases: "hn honey madu" },
+      { row: 21, name: "MILK COFFEE BASE", uom: "GR", cat: "Coffee & Syrup", step: 10, aliases: "mc milk coffee kopi susu" },
+      { row: 22, name: "BLACK COFFEE BASE", uom: "GR", cat: "Coffee & Syrup", step: 10, aliases: "bc black coffee kopi hitam" },
+      { row: 28, name: "MILK COFFEE BERAGAM BASE", uom: "GR", cat: "Coffee & Syrup", step: 10, aliases: "mcb mc beragam" },
+
+      { row: 32, name: "PEARL BASE", uom: "KG", cat: "Toppings & Foam", step: 0.2, aliases: "pr pearl boba" },
+      { row: 39, name: "MINI PEARL BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "mp mini pearl" },
+      { row: 30, name: "AI YU BASE", uom: "GR", cat: "Toppings & Foam", step: 10, aliases: "ay aiyu jelly jely" },
+      { row: 29, name: "HERBAL JELLY BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "hj herbal grass jelly cincau" },
+      { row: 31, name: "PUDDING BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "pd pudding puding" },
+      { row: 37, name: "CHEESE CAKE PUDDING", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "ccp cheesecake" },
+      { row: 33, name: "MILK FOAM BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "mf milk foam hscp" },
+      { row: 36, name: "CHEESE FOAM BASE", uom: "GR", cat: "Toppings & Foam", step: 10, aliases: "cf cheese foam" },
+      { row: 34, name: "PISTACHIO MILK FOAM BASE", uom: "GR", cat: "Toppings & Foam", step: 20, aliases: "pmf pistachio" },
+      { row: 35, name: "BANANA FOAM BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "bf banana pisang" },
+      { row: 38, name: "COFFEE MILK FOAM BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "cmf coffee foam" },
+      { row: 40, name: "PEACH YOGHURT BASE", uom: "ML", cat: "Toppings & Foam", step: 50, aliases: "py peach yogurt" },
+      { row: 41, name: "LYCHYEE BASE", uom: "GR", cat: "Toppings & Foam", step: 50, aliases: "ly lychee leci" }
+    ];
+
+    const CATEGORIES = ["Semua", "Sudah Tercatat", "Draft", "Tea Base", "Toppings & Foam", "Coffee & Syrup"];
+
+    // Simulated Sheet State per Date (pre-seeded with morning shift example so user immediately sees accumulation!)
+    const state = {
+      mode: "produksi", // produksi | waste
+      op: "add",        // add | reduce | modify
+      category: "Semua",
+      search: "",
+      sheetTotals: {},  // { [date]: { produksi: { [sku]: num }, waste: { [sku]: num } } }
+      drafts: { produksi: {}, waste: {} },
+      logs: {}          // { [date]: [ { time, mode, op, summary } ] }
+    };
+
+    function round2(n) {
+      return Math.round(n * 100) / 100;
+    }
+
+    function activeDate() {
+      return document.getElementById("reportDate").value;
+    }
+
+    function ensureDateStore(d) {
+      if (!state.sheetTotals[d]) {
+        state.sheetTotals[d] = {
+          produksi: { "PEARL BASE": 0.8, "GREEN TEA LOKAL BASE": 60, "BLACK TEA BASE LOKAL": 70 },
+          waste: { "PEARL BASE": 0.2 }
+        };
+        state.logs[d] = [
+          { time: "10:15", mode: "Produksi", op: "+ Tambah", detail: "PEARL BASE (+0.8 → 0.8 KG), GREEN TEA LOKAL (+60 → 60 GR)" },
+          { time: "13:40", mode: "Produksi", op: "+ Tambah", detail: "BLACK TEA BASE LOKAL (+70 → 70 GR)" }
+        ];
+      }
+    }
+
+    function initSmartDate() {
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const dateEl = document.getElementById("reportDate");
+      dateEl.max = todayStr;
+
+      if (now.getHours() < 18) {
+        const yest = new Date(now.getTime() - 86400000);
+        dateEl.value = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, "0")}-${String(yest.getDate()).padStart(2, "0")}`;
+      } else {
+        dateEl.value = todayStr;
+      }
+      ensureDateStore(dateEl.value);
+    }
+
+    function getRecorded(skuName) {
+      const d = activeDate();
+      ensureDateStore(d);
+      return Number(state.sheetTotals[d][state.mode][skuName]) || 0;
+    }
+
+    function calcResult(current, delta, op) {
+      const val = Number(delta) || 0;
+      if (op === "add") return round2(current + val);
+      if (op === "reduce") return round2(Math.max(0, current - val));
+      return round2(val); // modify (set exact)
+    }
+
+    function getUom(sku) {
+      return state.mode === "waste" && sku.uom === "GR" && sku.cat === "Tea Base" ? "ML" : sku.uom;
+    }
+
+    function getDraftEntries() {
+      const draftMap = state.drafts[state.mode];
+      return SKUS.filter(s => {
+        const raw = draftMap[s.name];
+        if (raw === undefined || raw === "") return false;
+        return state.op === "modify" ? Number(raw) >= 0 : Number(raw) > 0;
+      }).map(s => {
+        const current = getRecorded(s.name);
+        const inputVal = Number(draftMap[s.name]);
+        const nextTotal = calcResult(current, inputVal, state.op);
+        return { ...s, current, inputVal, nextTotal, displayUom: getUom(s) };
+      });
+    }
+
+    function renderChips() {
+      const d = activeDate();
+      ensureDateStore(d);
+      const recCount = SKUS.filter(s => getRecorded(s.name) > 0).length;
+      const draftCount = getDraftEntries().length;
+
+      document.getElementById("chipsBar").innerHTML = CATEGORIES.map(cat => {
+        let label = cat;
+        if (cat === "Sudah Tercatat") label = `Tercatat (${recCount})`;
+        if (cat === "Draft") label = `Draft (${draftCount})`;
+        return `<button type="button" class="chip" data-cat="${cat}" aria-pressed="${state.category === cat}">${label}</button>`;
+      }).join("");
+
+      document.getElementById("historyBadge").textContent = (state.logs[d] || []).length;
+    }
+
+    function renderList() {
+      const listEl = document.getElementById("skuList");
+      const draftMap = state.drafts[state.mode];
+      const q = state.search.trim().toLowerCase();
+
+      const filtered = SKUS.filter(sku => {
+        const rec = getRecorded(sku.name);
+        const hasDraft = draftMap[sku.name] !== undefined && draftMap[sku.name] !== "";
+        if (state.category === "Sudah Tercatat" && !(rec > 0)) return false;
+        if (state.category === "Draft" && !hasDraft) return false;
+        if (!["Semua", "Sudah Tercatat", "Draft"].includes(state.category) && sku.cat !== state.category) return false;
+        if (q) return sku.name.toLowerCase().includes(q) || sku.aliases.includes(q);
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5l1 3h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3l1-3Z"/><path d="m9 13 2 2 4-4"/></svg>
+            <div><strong>Tidak ada SKU di filter ini.</strong><br/>Coba kategori lain atau hapus pencarian.</div>
+          </div>`;
+        return;
+      }
+
+      const opSign = state.op === "add" ? "+" : state.op === "reduce" ? "−" : "=";
+
+      listEl.innerHTML = filtered.map(sku => {
+        const rec = getRecorded(sku.name);
+        const rawDraft = draftMap[sku.name] ?? "";
+        const hasDraft = rawDraft !== "" && (state.op === "modify" ? Number(rawDraft) >= 0 : Number(rawDraft) > 0);
+        const uom = getUom(sku);
+        const nextTotal = hasDraft ? calcResult(rec, rawDraft, state.op) : rec;
+
+        let previewHtml = "";
+        if (hasDraft) {
+          if (state.op === "modify") {
+            previewHtml = `<div class="preview-delta">Ubah total: ${rec} → ${nextTotal} ${uom}</div>`;
+          } else {
+            previewHtml = `<div class="preview-delta">${rec} ${opSign} ${Number(rawDraft)} → Jadi ${nextTotal} ${uom}</div>`;
+          }
+        }
+
+        return `
+          <div class="sku-card ${rec > 0 ? "has-recorded" : ""} ${hasDraft ? "has-draft" : ""}" data-sku="${sku.name}">
+            <div class="sku-info">
+              <div class="sku-meta">
+                <span class="uom-badge">${uom}</span>
+                <span class="recorded-pill ${rec > 0 ? "active" : ""}">Tercatat: ${rec} ${uom}</span>
+              </div>
+              <h2 class="sku-name">${sku.name}</h2>
+              ${previewHtml}
+            </div>
+            <div class="qty-control">
+              <button type="button" class="step-btn minus" data-action="minus" data-sku="${sku.name}" aria-label="Kurangi input">−</button>
+              <input
+                type="text"
+                inputmode="decimal"
+                class="qty-input"
+                placeholder="${opSign}0"
+                value="${rawDraft}"
+                data-sku="${sku.name}"
+                aria-label="Input ${sku.name}"
+              />
+              <button type="button" class="step-btn plus" data-action="plus" data-sku="${sku.name}" aria-label="Tambah input">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateSummary() {
+      const drafts = getDraftEntries();
+      document.getElementById("draftCountText").textContent = `${drafts.length} SKU akan diupdate`;
+      const opText =
+        state.op === "add" ? "+ Tambah (akumulasi ke Sheet)" :
+        state.op === "reduce" ? "− Kurangi dari total Sheet" :
+        "= Set ulang angka total Sheet";
+      document.getElementById("opSubText").textContent = opText;
+      document.getElementById("reviewBtn").disabled = drafts.length === 0;
+    }
+
+    function renderAll() {
+      renderChips();
+      renderList();
+      updateSummary();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    // Mode & Operation Switchers
+    document.getElementById("btnProduksi").addEventListener("click", () => {
+      state.mode = "produksi";
+      document.getElementById("appShell").dataset.mode = "produksi";
+      document.getElementById("btnProduksi").setAttribute("aria-pressed", "true");
+      document.getElementById("btnWaste").setAttribute("aria-pressed", "false");
+      renderAll();
+    });
+
+    document.getElementById("btnWaste").addEventListener("click", () => {
+      state.mode = "waste";
+      document.getElementById("appShell").dataset.mode = "waste";
+      document.getElementById("btnWaste").setAttribute("aria-pressed", "true");
+      document.getElementById("btnProduksi").setAttribute("aria-pressed", "false");
+      renderAll();
+    });
+
+    document.getElementById("opBar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".op-btn");
+      if (!btn) return;
+      state.op = btn.dataset.opVal;
+      document.getElementById("appShell").dataset.op = state.op;
+      document.querySelectorAll(".op-btn").forEach(b => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+      renderAll();
+    });
+
+    document.getElementById("reportDate").addEventListener("change", () => {
+      ensureDateStore(activeDate());
+      renderAll();
+    });
+
+    // Search & Filter
+    const searchInput = document.getElementById("searchInput");
+    const clearSearch = document.getElementById("clearSearch");
+
+    searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      clearSearch.classList.toggle("visible", state.search.length > 0);
+      renderList();
+    });
+
+    clearSearch.addEventListener("click", () => {
+      state.search = "";
+      searchInput.value = "";
+      clearSearch.classList.remove("visible");
+      renderList();
+    });
+
+    document.getElementById("chipsBar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      state.category = btn.dataset.cat;
+      renderAll();
+    });
+
+    // Stepper & Typing
+    document.getElementById("skuList").addEventListener("click", (e) => {
+      const btn = e.target.closest(".step-btn");
+      if (!btn) return;
+      const skuName = btn.dataset.sku;
+      const skuObj = SKUS.find(s => s.name === skuName);
+      if (!skuObj) return;
+
+      const draftMap = state.drafts[state.mode];
+      const base = draftMap[skuName] === undefined || draftMap[skuName] === ""
+        ? (state.op === "modify" ? getRecorded(skuName) : 0)
+        : Number(draftMap[skuName]);
+
+      const delta = btn.dataset.action === "plus" ? skuObj.step : -skuObj.step;
+      const next = round2(Math.max(0, base + delta));
+
+      if (next === 0 && state.op !== "modify") delete draftMap[skuName];
+      else draftMap[skuName] = next;
+
+      renderAll();
+    });
+
+    document.getElementById("skuList").addEventListener("input", (e) => {
+      const input = e.target.closest(".qty-input");
+      if (!input) return;
+      const skuName = input.dataset.sku;
+      const normalized = input.value.replace(",", ".").replace(/[^0-9.]/g, "");
+      const draftMap = state.drafts[state.mode];
+
+      if (normalized === "" || (Number(normalized) === 0 && state.op !== "modify")) {
+        delete draftMap[skuName];
+      } else {
+        draftMap[skuName] = normalized;
+      }
+      renderChips();
+      updateSummary();
+      // Update inline preview without losing cursor focus
+      const card = input.closest(".sku-card");
+      const skuObj = SKUS.find(s => s.name === skuName);
+      const rec = getRecorded(skuName);
+      const uom = getUom(skuObj);
+      const hasDraft = draftMap[skuName] !== undefined;
+      card.classList.toggle("has-draft", hasDraft);
+      let prevEl = card.querySelector(".preview-delta");
+      if (hasDraft) {
+        const nextTotal = calcResult(rec, normalized, state.op);
+        const opSign = state.op === "add" ? "+" : state.op === "reduce" ? "−" : "=";
+        const txt = state.op === "modify"
+          ? `Ubah total: ${rec} → ${nextTotal} ${uom}`
+          : `${rec} ${opSign} ${Number(normalized)} → Jadi ${nextTotal} ${uom}`;
+        if (!prevEl) {
+          prevEl = document.createElement("div");
+          prevEl.className = "preview-delta";
+          card.querySelector(".sku-info").appendChild(prevEl);
+        }
+        prevEl.textContent = txt;
+      } else if (prevEl) {
+        prevEl.remove();
+      }
+    });
+
+    document.getElementById("resetDraftBtn").addEventListener("click", () => {
+      state.drafts[state.mode] = {};
+      renderAll();
+      showToast("Draft dibatalkan");
+    });
+
+    // Light dismiss fallback for Safari
+    function wireLightDismiss(dialog) {
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        const outside = (e, d) => {
+          const r = d.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        dialog.addEventListener("pointerdown", (e) => { pressedOutside = outside(e, dialog); });
+        dialog.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+      }
+    }
+
+    const reviewDialog = document.getElementById("reviewDialog");
+    const historyDialog = document.getElementById("historyDialog");
+    wireLightDismiss(reviewDialog);
+    wireLightDismiss(historyDialog);
+
+    document.getElementById("reviewBtn").addEventListener("click", () => {
+      const drafts = getDraftEntries();
+      if (drafts.length === 0) return;
+
+      const opLabel = state.op === "add" ? "+ TAMBAH BATCH" : state.op === "reduce" ? "− KURANGI" : "= SET TOTAL";
+      const modeLabel = state.mode.toUpperCase();
+      document.getElementById("reviewSubtitle").textContent = `${modeLabel} • ${opLabel} • Tanggal ${activeDate()}`;
+
+      const opSign = state.op === "add" ? "+" : state.op === "reduce" ? "−" : "=";
+      document.getElementById("reviewList").innerHTML = drafts.map(d => `
+        <div class="review-row">
+          <span><strong>${d.name}</strong></span>
+          <div class="review-math">
+            <strong>${d.nextTotal} ${d.displayUom}</strong>
+            <small>${state.op === "modify" ? `Sebelumnya ${d.current}` : `${d.current} ${opSign} ${d.inputVal}`} ${d.displayUom}</small>
+          </div>
+        </div>
+      `).join("");
+
+      reviewDialog.showModal();
+    });
+
+    document.getElementById("confirmSendBtn").addEventListener("click", () => {
+      const d = activeDate();
+      const drafts = getDraftEntries();
+      const opLabel = state.op === "add" ? "+ Tambah" : state.op === "reduce" ? "− Kurangi" : "= Set Total";
+      const opSign = state.op === "add" ? "+" : state.op === "reduce" ? "−" : "=";
+
+      // Apply to simulated Sheet totals
+      drafts.forEach(item => {
+        if (item.nextTotal <= 0) delete state.sheetTotals[d][state.mode][item.name];
+        else state.sheetTotals[d][state.mode][item.name] = item.nextTotal;
+      });
+
+      // Record in Activity Log
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      state.logs[d].unshift({
+        time: timeStr,
+        mode: state.mode === "produksi" ? "Produksi" : "Waste",
+        op: opLabel,
+        detail: drafts.map(i => `${i.name} (${opSign}${i.inputVal} → ${i.nextTotal} ${i.displayUom})`).join(", ")
+      });
+
+      state.drafts[state.mode] = {};
+      reviewDialog.close();
+      renderAll();
+      showToast(`✅ Tersimpan & terakumulasi ke Sheet!`);
+    });
+
+    document.getElementById("openHistoryBtn").addEventListener("click", () => {
+      const d = activeDate();
+      ensureDateStore(d);
+      const logs = state.logs[d] || [];
+      document.getElementById("historySubtitle").textContent = `Tanggal ${d} • ${logs.length} aktivitas`;
+      document.getElementById("historyList").innerHTML = logs.length === 0
+        ? `<div class="empty-state">Belum ada riwayat pada tanggal ini.</div>`
+        : logs.map(l => `
+          <div class="review-row" style="align-items:flex-start; flex-direction:column; gap:3px;">
+            <div style="font-size:11.5px; color:var(--text-secondary); font-weight:600;">${l.time} • ${l.mode} • ${l.op}</div>
+            <div style="font-size:12.5px; font-weight:600;">${l.detail}</div>
+          </div>
+        `).join("");
+      historyDialog.showModal();
+    });
+
+    initSmartDate();
+    renderAll();
+  </script>
+</body>
+</html>

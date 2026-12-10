@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gong Cha Kitchen">
+<link rel="apple-touch-icon" href="assets/logo/app-icon-1024.png">
+<title>Masuk outlet | Gong Cha Kitchen</title>
+<style>
+:root{--paper:#faf6eb;--ink:#302321;--red:#a62a23;--line:#d7cabb;--muted:#695b53}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Avenir Next",Verdana,sans-serif}
+main{display:grid;grid-template-columns:1.05fr 1fr;min-height:100svh}
+.poster{position:relative;overflow:hidden;isolation:isolate;background:#ad3025;color:#ffedce;padding:clamp(30px,4vw,72px);display:flex;flex-direction:column;justify-content:space-between;min-height:660px}
+.poster:before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(#ffdfb745 .65px,transparent .85px);background-size:4px 4px}
+.brand{font:700 25px/1 Georgia,serif;letter-spacing:-1px;display:flex;gap:12px;align-items:center}.brand small{font:600 12px/1.2 "Avenir Next",sans-serif;letter-spacing:.04em;border-left:1px solid;padding-left:12px}
+.poster-title{margin:0;font:900 clamp(54px,7vw,118px)/.91 "Helvetica Neue",sans-serif;letter-spacing:-.065em;z-index:1}.poster-title span{display:block}
+.art{width:min(94%,610px);align-self:center;height:clamp(280px,40vh,480px);overflow:visible}
+.caption{border-top:1px solid #f4d4ae88;padding-top:12px;display:flex;justify-content:space-between;font-size:12px}
+.desk{display:grid;align-content:center;padding:clamp(32px,6vw,100px)}form{width:100%;max-width:430px;margin:auto}h1{font:750 clamp(40px,4vw,66px)/1.02 "Helvetica Neue",sans-serif;letter-spacing:-.055em;margin:0}p{color:var(--muted);margin:14px 0 32px;max-width:36ch}
+label{display:block;font-weight:650;font-size:14px;margin:20px 0 7px}.control{display:flex;border:1px solid #a89b8b;border-radius:5px;background:#fffdf7;overflow:hidden}.control:focus-within{outline:2px solid var(--red);outline-offset:2px}
+select,input,button{font:inherit;color:inherit}select,input{padding:13px;width:100%;min-width:0;border:none;background:transparent;height:52px;outline:none}select{cursor:pointer}button{cursor:pointer}.peek{border:0;background:none;color:var(--red);padding:0 14px;font-size:13px;font-weight:650}button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.enter{width:100%;margin-top:24px;background:var(--red);color:white;border:0;padding:15px 18px;border-radius:5px;text-align:left;font-weight:650;display:flex;align-items:center;justify-content:space-between}.enter:hover{background:#82231c}.hint{margin:20px 0 0;padding-top:15px;border-top:1px dashed var(--line);font-size:13px;max-width:none}.hint b{letter-spacing:.12em}#err{color:#96241d;font-size:14px;margin:12px 0 0}#err:empty{display:none}
+@media(max-width:740px){main{display:block}.poster{min-height:0;padding:22px 24px 24px;gap:32px}.brand{font-size:22px}.poster-title{font-size:clamp(36px,8vw,52px)}.art{position:absolute;width:40%;height:135px;right:0;bottom:-5px;z-index:-1}.caption{display:none}.desk{padding:32px 24px 40px}p{margin-bottom:24px}}
+@media(prefers-reduced-motion:no-preference){.art{animation:print-in .55s ease-out}@keyframes print-in{from{opacity:.4;transform:translateY(10px)}}}
+.picker{position:relative}.trigger,.opt{width:100%;display:flex;align-items:center;gap:12px;background:#fffdf7;text-align:left;padding:10px 12px;min-height:48px}.trigger{border:1px solid #a89b8b;border-radius:5px}.code{min-width:38px;text-align:center;font:bold 12px/26px monospace;background:#f3e1d5;color:#84251e;border-radius:3px}.trigger:after{content:"";width:8px;height:8px;border:solid var(--red);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 auto}.trigger[aria-expanded=true]:after{transform:rotate(225deg)}
+.menu{position:absolute;z-index:3;top:calc(100% + 4px);width:100%;padding:4px;background:#fffdf7;border:1px solid #a89b8b;border-radius:6px;box-shadow:0 10px 20px #30232120}.opt{border:0;border-radius:3px}.opt:hover,.opt:focus-visible,.opt[aria-current=true]{background:#f6eadc}.opt[aria-current=true]:after{content:"✓";margin-left:auto;color:var(--red)}
+.pinhead{display:flex;align-items:center;justify-content:space-between;font-weight:650;font-size:14px;margin:20px 0 10px}.dots{display:flex;gap:8px}.dots i{width:11px;height:11px;border-radius:100%;border:1px solid #927e71}.dots .filled{background:var(--red);border-color:var(--red)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.pad button{min-height:44px;background:#fffdf7;border:1px solid var(--line);border-radius:4px;font:600 20px/1 inherit;font-size:20px}.pad .action{font-size:13px;color:var(--red);background:transparent}.pad button:hover{background:#f3e6d7}.pad button:active{background:#e9cdba}.desk{padding-block:32px}.enter{margin-top:16px}
+@media(max-width:740px){.poster{gap:18px}.desk{padding-block:22px}.desk p:first-of-type{margin:8px 0 16px}}
+/* Shared visual language with the report pages. */
+:root{--paper:#d9ebe4;--ink:#30372f;--red:#415b48;--line:#dfe5db;--muted:#687262}
+html,body{height:100dvh;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
+body{font-family:"Helvetica Neue","Avenir Next",Arial,sans-serif;-webkit-font-smoothing:antialiased;animation:pageEnter .22s cubic-bezier(.22,1,.36,1) both}
+@keyframes pageEnter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+main{transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .18s ease}
+body.leaving main{opacity:0;transform:translateY(6px) scale(.985)}
+main{display:flex;flex-direction:column;max-width:580px;margin:auto;height:100dvh;padding:28px 20px 0;overflow:hidden}
+.poster{min-height:0;background:transparent;color:var(--ink);padding:0;display:flex;align-items:center;gap:0;overflow:visible}
+.poster:before,.poster-title,.art,.caption{display:none}
+.brand{font:600 16px/1.2 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.035em;gap:9px;margin:8px 0 26px}
+.brand small{font:400 12px/1.2 "Helvetica Neue",Arial,sans-serif;letter-spacing:0;border-color:#9baf9e;padding-left:9px}
+.login-title{font:700 40px/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.045em;margin:0 0 28px;text-align:center}
+.desk{background:#fff;border:1.5px solid #a3afa5;border-bottom:0;border-radius:40px 40px 0 0;padding:28px 26px 32px;display:block;flex:1}
+form{max-width:none}
+.desk h1{font:600 20px/1.3 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.035em;margin:0}
+.desk p:first-of-type{font-size:13px;line-height:1.6;margin:8px 0 24px;max-width:34ch}
+label{font-size:12px;font-weight:600;margin:0 0 9px}
+.trigger,.opt{font-size:14px;gap:12px;min-height:58px;padding:10px 12px}
+.trigger{background:#e3eee5;border:1px solid #dce7dd;border-radius:18px}
+.code{min-width:44px;height:36px;display:grid;place-items:center;font:600 12px/1 "Helvetica Neue",Arial,sans-serif;background:#ffffffb5;color:#415b48;border-radius:12px}
+.trigger:after{border-color:#687b64}
+.menu{top:calc(100% + 8px);background:#fafbf7;border:1px solid #d7e1d3;padding:6px;border-radius:20px;box-shadow:0 12px 36px #2d48331c}
+.opt{border-radius:14px;background:transparent}
+.opt:hover,.opt:focus-visible,.opt[aria-current=true]{background:#e4eddf}
+.pinhead{margin:26px 0 16px;font-size:12px;align-items:center}
+.dots{gap:10px}
+.dots i{width:12px;height:12px;border-color:#b5c3b0;background:#f0f3ed;transition:background .15s}
+.dots .filled{background:#415b48;border-color:#415b48}
+.pad{gap:10px}
+.pad button{min-height:58px;border:1px solid #ffffff80;background:#ecede5;border-radius:17px;font:500 23px/1 "Helvetica Neue",Arial,sans-serif;transition:background .15s,transform .15s}
+.pad button:nth-child(3n+2){background:#e5ede2}
+.pad button:nth-child(3n){background:#e8e6ef}
+.pad .action{font-size:12px;font-weight:600;color:#65715f;background:#f4f5ef}
+.pad button:hover{background:#dce6d6}
+.pad button:active{transform:scale(.95);background:#cadac3}
+.enter{min-height:54px;margin-top:22px;border-radius:999px;background:#344a39;font-size:14px;padding:16px 20px}
+.enter:hover{background:#263b2a}
+.enter span{font-size:20px}
+.hint{border:0;text-align:center;font-size:11px;color:#89917f;margin:18px 0 0;padding:0}
+.hint b{font-weight:600;color:#687262}
+#err{font-size:12px;line-height:1.5;margin-top:14px;color:#a44843}
+button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
+@media(min-width:700px){main{padding-top:36px}.desk{padding:32px 40px 36px}.login-title{font-size:46px}.pad button{min-height:62px}}
+@media(max-width:360px){main{padding:18px 12px 0}.desk{padding:24px 20px}.login-title{font-size:36px}.pad{gap:8px}.pad button{min-height:50px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.poster,.login-title{flex:none}
+@media(max-height:790px){
+  main{padding-top:16px}
+  .brand{margin:4px 0 14px}
+  .login-title{font-size:32px;margin-bottom:16px}
+  .desk{padding:20px 22px 24px}
+  .desk p:first-of-type{margin:6px 0 14px}
+  .pinhead{margin:16px 0 10px}
+  .pad{gap:8px}
+  .pad button{height:clamp(44px,6.8dvh,48px);min-height:44px}
+  .enter{min-height:48px;margin-top:14px;padding:12px 18px}
+  .hint{margin-top:12px}
+}
+</style>
+<main>
+  <header class="poster">
+    <div class="brand">Gong Cha <small>Kitchen</small></div>
+    <div class="poster-title">Produksi<span>&amp; waste.</span></div>
+    <svg class="art" viewBox="0 0 440 330" aria-hidden="true">
+      <defs>
+        <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M0 0V5" stroke="#833128" stroke-width="2"/></pattern>
+        <g id="cup"><path d="M-61 0L-44 171Q0 191 44 171L61 0Z" fill="#f8dcad" stroke="#53231f" stroke-width="3"/>
+        <path d="M26 5L16 178Q32 177 43 171L60 3Z" fill="url(#hatch)"/>
+        <path d="M-56 49Q0 65 55 49L48 122Q0 140-49 122Z" fill="#8f271f"/>
+        <text y="94" text-anchor="middle" fill="#ffebca" font-family="Georgia,serif" font-size="19" font-weight="bold">Gong Cha</text>
+        <ellipse rx="64" ry="14" fill="#fbe4bd" stroke="#53231f" stroke-width="3"/><ellipse rx="54" ry="8" fill="none" stroke="#a46c50"/>
+        <path d="M-6 -1L-2 -57L7 -56L3 0Z" fill="#f6ce97" stroke="#53231f" stroke-width="2"/></g>
+      </defs>
+      <ellipse cx="212" cy="283" rx="148" ry="12" fill="#78241c"/>
+      <use href="#cup" transform="translate(270 81) rotate(14) scale(.88)"/>
+      <use href="#cup" transform="translate(147 104) rotate(-14)"/>
+    </svg>
+    <div class="caption"><span>Catatan dapur</span><span>Gong Cha Indonesia</span></div>
+  </header>
+  <div class="login-title">Welcome back.</div>
+  <section class="desk" aria-labelledby="heading"><form novalidate>
+    <h1 id="heading">Masuk outlet.</h1>
+    <p>Pilih outlet dan masukkan PIN untuk mencatat batch hari ini.</p>
+    <label for="outlet">Outlet</label><div class="picker">
+      <button type="button" class="trigger" id="outlet" aria-expanded="false" aria-controls="menu"><span class="code"></span><span id="store"></span></button>
+      <div class="menu" id="menu" hidden></div>
+    </div>
+    <div class="pinhead"><span id="pinlabel">PIN akses</span><span class="dots" role="status" aria-live="polite"><i></i><i></i><i></i><i></i></span></div>
+    <div class="pad" role="group" aria-labelledby="pinlabel"></div>
+    <p id="err" role="alert"></p>
+    <button class="enter">Masuk ke outlet <span aria-hidden="true">&rarr;</span></button>
+  </form></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const form=$('form'), trigger=$('#outlet'), menu=$('#menu'), pad=$('.pad'), err=$('#err');
+const stores={PM:'Pakuwon Mall Surabaya',TP6:'Tunjungan Plaza 6',CP:'Central Park',LSA:'Lotte Shopping Avenue'};
+let selected='TP6', pin='';
+try{const last=localStorage.getItem('gc_outlet');if(Object.hasOwn(stores,last))selected=last}catch{}
+function choose(code){
+  selected=code;trigger.firstElementChild.textContent=code;$('#store').textContent=stores[code];
+  trigger.setAttribute('aria-label','Outlet: '+stores[code]);
+  for(const opt of menu.children)opt.setAttribute('aria-current',String(opt.dataset.code===code));
+}
+function toggle(open,restore=false){
+  menu.hidden=!open;trigger.setAttribute('aria-expanded',String(open));
+  if(open)menu.querySelector('[aria-current=true]').focus();else if(restore)trigger.focus();
+}
+for(const [code,name] of Object.entries(stores)){
+  const opt=document.createElement('button');opt.type='button';opt.className='opt';opt.dataset.code=code;
+  const badge=document.createElement('span');badge.className='code';badge.textContent=code;opt.append(badge,name);
+  opt.onclick=()=>{choose(code);toggle(false,true)};menu.append(opt);
+}
+choose(selected);trigger.onclick=()=>toggle(menu.hidden);
+trigger.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();toggle(true)}};
+menu.onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();toggle(false,true);return}
+  const items=[...menu.children],i=items.indexOf(document.activeElement);
+  const next={ArrowDown:(i+1)%items.length,ArrowUp:(i+items.length-1)%items.length,Home:0,End:items.length-1}[e.key];
+  if(next!==undefined){e.preventDefault();items[next].focus()}
+};
+for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{if(!menu.hidden&&!e.target.closest('.picker'))toggle(false)});
+function render(){
+  [...$('.dots').children].forEach((dot,i)=>dot.classList.toggle('filled',i<pin.length));
+  $('.dots').setAttribute('aria-label',pin.length+' dari 4 digit terisi');
+}
+function press(key){
+  if(key==='Ulang')pin='';else if(key==='Hapus')pin=pin.slice(0,-1);else if(pin.length<4)pin+=key;
+  err.textContent='';render();
+}
+for(const key of [...'123456789','Ulang','0','Hapus']){
+  const b=document.createElement('button');b.type='button';b.textContent=key;
+  if(key.length>1){b.className='action';b.setAttribute('aria-label',key==='Ulang'?'Kosongkan PIN':'Hapus digit terakhir')}
+  b.onclick=()=>press(key);pad.append(b);
+}
+render();
+document.addEventListener('keydown',e=>{
+  if(!menu.hidden||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/^\d$/.test(e.key)||e.key==='Backspace'){e.preventDefault();press(e.key==='Backspace'?'Hapus':e.key)}
+  else if(e.key==='Enter'&&document.activeElement===document.body){e.preventDefault();form.requestSubmit()}
+});
+form.onsubmit=e=>{
+  e.preventDefault();
+  if(pin!=='1234'){err.textContent=pin.length<4?'Lengkapi PIN 4 digit.':'PIN salah. Masukkan kembali 4 digit.';if(pin.length===4){pin='';render()}return}
+  try{localStorage.setItem('gc_outlet',selected);localStorage.setItem('gc_outlet_name','Gong Cha '+stores[selected])}catch{err.textContent='Penyimpanan browser tidak tersedia. Izinkan penyimpanan lalu coba lagi.';return}
+  document.body.classList.add('leaving');setTimeout(()=>{location.href='dashboard.html'},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
+};
+window.addEventListener('pageshow',()=>document.body.classList.remove('leaving'));
+</script>
+</html>

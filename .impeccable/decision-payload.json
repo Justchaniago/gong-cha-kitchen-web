@@ -1,0 +1,126 @@
+{
+  "title": "Pilih arah visual baru",
+  "question": "Redesign UI sheet produksi & waste — pilih satu arah, atau re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "kind": "assigned",
+      "label": "Lembar Tally Shift",
+      "kicker": "THE ROLL",
+      "lineage": "tally sheet kertas yang ditempel di sisi meja prep",
+      "thesis": "Layar dibaca seperti lembar tally harian: total berjalan adalah tokoh utama, draft muncul sebagai anotasi felt-tip di barisnya, dan review sheet terasa seperti menyerahkan lembar hitungan.",
+      "palette": ["#fafaf7", "#1c1c1a", "#0f7a4d", "#b45309", "#1d4ed8", "#be123c"],
+      "materials": ["hairline rules", "felt-tip annotation", "tabular figures"],
+      "viewport": "Masthead lembar (tanggal + toko) di atas, lalu grid SKU dengan kolom total kanan yang rata seperti kolom saldo; baris draft bergaris felt-tip sesuai warna aksi.",
+      "risk": "Kalau terlalu literal jadi mirip kertas tiruan — harus tetap terasa seperti app ops yang cepat.",
+      "raised": [
+        { "from": "challenger-dark-console", "raise": "Panel dan kartu dipisah hairline seam 1px, bukan shadow — draft state dibaca lewat tint penuh." },
+        { "from": "challenger-saville", "raise": "Warna dipakai sebagai kode tetap: hue per kategori di UOM badge, konsisten di seluruh layar." },
+        { "from": "challenger-streaming-wall", "raise": "Saat satu card difokus untuk input, card lain turun redup — perhatian terkunci pada satu SKU." }
+      ],
+      "html": ".impeccable/mocks/decision/assigned.html",
+      "htmlFrame": "390x844"
+    },
+    {
+      "id": "pick-kartu-stok",
+      "kind": "pick",
+      "label": "Kartu Stok",
+      "kicker": "IMPECCABLE'S PICK",
+      "lineage": "kartu stok ritel Indonesia — kolom Masuk / Keluar / Saldo",
+      "thesis": "Setiap SKU adalah kartu stoknya sendiri: saldo tercatat besar di kanan, mutasi (+tambah / −kurang / =set) muncul sebagai baris mutasi, persis cara orang retail Indonesia membaca kartu stok fisik.",
+      "palette": ["#f4f2ec", "#141311", "#0f7a4d", "#b45309", "#1d4ed8", "#be123c"],
+      "materials": ["ledger columns", "column headers Masuk/Keluar/Saldo", "mono tabular"],
+      "viewport": "Header tanggal + mode; kolom daftar dibaca sebagai ledger dengan header SALDO di kanan; tiap kartu = satu kartu stok dengan mutasi inline.",
+      "risk": "Arah paling intuitif untuk user, tapi juga yang paling sering dipilih run lain — paling 'aman'.",
+      "html": ".impeccable/mocks/decision/pick-kartu-stok.html",
+      "htmlFrame": "390x844"
+    },
+    {
+      "id": "challenger-gate-board",
+      "kind": "challenger",
+      "catalogId": "vernacular-ephemera-boarding-pass-and-gate-board",
+      "label": "Gate Board",
+      "verdict": "competitive",
+      "lineage": "boarding pass tersegmen + board gate bandara",
+      "thesis": "Daftar SKU dibaca seperti departure board: setiap baris punya 'status penerbangan', dan baris yang berubah menyala dan bertahan menyala sampai kamu sadari — signature move-nya.",
+      "palette": ["#f5f5f4", "#1c1917", "#eab308", "#0f7a4d", "#be123c"],
+      "materials": ["segmented panels", "alert amber untuk perubahan", "mono block"],
+      "viewport": "Baris SKU seperti baris flight: nama besar, saldo kanan, dan baris draft menyala amber seperti gate yang berubah; bottom bar seperti panel 'NOW BOARDING'.",
+      "case": "Fuse bagus: konsep 'baris berubah tetap menyala' sangat cocok dengan draft state; kalah tipis di identifikasi audiens — staff toko tidak hidup di gate board.",
+      "risk": "Referensi bandara bisa terasa gimmick kalau segmentasinya terlalu literal.",
+      "html": ".impeccable/mocks/decision/challenger-gate-board.html",
+      "htmlFrame": "390x844",
+      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-boarding-pass-and-gate-board-hero.webp"
+    },
+    {
+      "id": "challenger-acetate-manual",
+      "kind": "challenger",
+      "catalogId": "rw-manual-acetate-tab-board",
+      "label": "Tab Rail Manual",
+      "verdict": "declined",
+      "lineage": "manual software jadul dengan tab berwarna di tepi",
+      "case": "Tab rail kategori cantik tapi mengorbankan kecepatan scan daftar 29 SKU; audiens tidak hidup di manual ber-tab.",
+      "kept": "Disiplin struktur tab — dipinjam sebagai chips kategori yang lebih tegas.",
+      "hero": "https://impeccable.style/worlds/cards/rw-manual-acetate-tab-board-hero.webp"
+    },
+    {
+      "id": "challenger-streaming-wall",
+      "kind": "challenger",
+      "catalogId": "pop-culture-shelf-streaming-title-card-wall",
+      "label": "Poster Wall",
+      "verdict": "declined",
+      "lineage": "wall katalog streaming dengan tile expand",
+      "case": "Tile-wall untuk daftar kuantitas = density salah total; fokus-expand menarik tapi tidak cocok untuk input cepat.",
+      "kept": "Fokus satu item meleburkan sisanya — dipinjam sebagai dim-on-focus.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-streaming-title-card-wall-hero.webp"
+    },
+    {
+      "id": "challenger-dark-console",
+      "kind": "challenger",
+      "catalogId": "digital-design-canon-dark-first-developer-console",
+      "label": "Dark Console",
+      "verdict": "declined",
+      "lineage": "developer console graphite",
+      "case": "Graphite + mono angka sangat 'ops', tapi staff store tidak beridentifikasi dengan dev tooling; dipakai di backstore terang.",
+      "kept": "Hairline seams instead of shadows; isolasi aksi destruktif (Reset/Batal dipisah dari Simpan).",
+      "hero": "https://impeccable.style/worlds/cards/digital-design-canon-dark-first-developer-console-hero.webp"
+    },
+    {
+      "id": "challenger-saville",
+      "kind": "challenger",
+      "catalogId": "brand-identity-canon-saville-catalog-sleeve",
+      "label": "Factory Catalog",
+      "verdict": "declined",
+      "lineage": "katalog Factory Records — nomor fac, strip warna",
+      "case": "Elegan tapi terlalu encoded — SKU harus terbaca sekilas, bukan diterjemahkan dari kode warna.",
+      "kept": "Warna sebagai kode yang konsisten — hue per kategori, didekode lewat legenda kecil.",
+      "hero": "https://impeccable.style/worlds/cards/brand-identity-canon-saville-catalog-sleeve-hero.webp"
+    },
+    {
+      "id": "challenger-ikeda",
+      "kind": "challenger",
+      "catalogId": "ikeda-datamatics",
+      "label": "Datamatics",
+      "verdict": "declined",
+      "lineage": "field barcode hitam-putih Ryoji Ikeda",
+      "case": "Visual kuat tapi data-sublime bertabrakan dengan tugas sehari-hari input jumlah — tidak ada ruang untuk strobe di backstore.",
+      "kept": "Keberanian mono penuh untuk angka — tabular figures tetap jadi tulang punggung.",
+      "hero": "https://impeccable.style/worlds/cards/ikeda-datamatics-hero.webp"
+    }
+  ],
+  "reroll": { "registers": ["safer", "bolder"] },
+  "buildPath": { "value": "code", "toggle": false },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "Standar kategori",
+    "thesis": "iOS ops tool bersih — seperti desain sekarang, dieksekusi maksimal.",
+    "palette": ["#f4f5f7", "#111827", "#059669"],
+    "materials": ["soft cards", "single accent"],
+    "viewport": "Segmented control, search, list kartu, bottom bar — persis ekspektasi kategori.",
+    "risk": "Tidak bisa dibedakan dari app ops lain — by design.",
+    "html": ".impeccable/mocks/decision/canon.html",
+    "htmlFrame": "390x844"
+  },
+  "steer": true
+}

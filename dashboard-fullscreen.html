@@ -1,0 +1,1429 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf6eb">
+<title>Beranda | Gong Cha Kitchen</title>
+<style>
+:root {
+  --paper: #faf6eb;
+  --desk: #e4d9c9;
+  --ink: #302321;
+  --red: #a62a23;
+  --muted: #7a6b61;
+  --line: #d7cabb;
+  --pill-gray: #ece6dc;
+  --pill-gray-ink: #6f6259;
+  --pill-today: #ebc77f;
+  --pill-picked: #302321;
+  --card-1: #ebc77f;
+  --card-2: #ea9c84;
+  --card-3: #a62a23;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--red);
+  color: #fffaf0;
+}
+
+body {
+  margin: 0;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--desk);
+  color: var(--ink);
+  font: 16px/1.35 "Avenir Next", "Helvetica Neue", Verdana, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  justify-content: center;
+}
+
+main {
+  width: 100%;
+  max-width: 430px;
+  height: 100%;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  padding: calc(16px + env(safe-area-inset-top)) 14px 0;
+  position: relative;
+  overflow: hidden;
+}
+
+@media (min-width: 520px) and (max-width: 699px) {
+  body {
+    padding: 16px 0;
+    background: radial-gradient(circle at 50% 30%, #f6efe2 0%, #e1d4c2 100%);
+  }
+  main {
+    border-radius: 38px;
+    box-shadow: 0 24px 60px rgba(48, 35, 33, 0.16), 0 0 0 1px rgba(48, 35, 33, 0.08);
+  }
+}
+
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.left-pane {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 6;
+}
+
+/* ── Greeting ── */
+.greet {
+  margin: 4px 4px 14px;
+  font: 700 clamp(22px, 5.8vw, 25px)/1.15 "Helvetica Neue", "Avenir Next", sans-serif;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+/* ── Date Strip & Calendar Buttons ── */
+.days {
+  position: relative;
+  margin: 0 -14px 14px;
+}
+
+.day-strip {
+  display: flex;
+  gap: 8px;
+  padding: 2px calc(50% - 30px) 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+.day-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.date-btn {
+  border: 0;
+  background: var(--pill-gray);
+  color: var(--pill-gray-ink);
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.date-btn:hover {
+  background: #e3dcd0;
+}
+.date-btn:active {
+  transform: scale(0.94);
+}
+
+.day-strip .date-btn {
+  flex: 0 0 60px;
+  height: 70px;
+  border-radius: 17px;
+  padding: 6px 4px;
+  scroll-snap-align: center;
+}
+
+.date-btn b {
+  font: 700 16px/1.12 "Helvetica Neue", "Avenir Next", sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.date-btn small {
+  font: 500 12.5px/1.12 "Avenir Next", sans-serif;
+  opacity: 0.92;
+}
+
+.date-btn.today {
+  background: var(--pill-today);
+  color: var(--ink);
+  border-radius: 999px;
+}
+.day-strip .date-btn.today {
+  flex: 0 0 auto;
+  min-width: 96px;
+  padding: 6px 20px;
+}
+.date-btn.today b {
+  font-size: 13.5px;
+  letter-spacing: -0.015em;
+}
+.date-btn.today small {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-btn[aria-pressed="true"] {
+  background: var(--pill-picked);
+  color: #fff8eb;
+  box-shadow: 0 6px 14px rgba(48, 35, 33, 0.16);
+}
+.date-btn.today[aria-pressed="true"] {
+  background: var(--red);
+  color: #fff8eb;
+  box-shadow: 0 6px 16px rgba(166, 42, 35, 0.26);
+}
+
+.jump-today {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 2px solid var(--paper);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 12.5px/1 "Helvetica Neue", "Avenir Next", sans-serif;
+  letter-spacing: -0.01em;
+  box-shadow: 0 6px 16px rgba(48, 35, 33, 0.24);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.jump-today:active {
+  transform: translateY(-50%) scale(0.94);
+}
+.jump-today[data-side="left"] { left: 10px; }
+.jump-today[data-side="right"] { right: 10px; }
+.jump-today[hidden] { display: none; }
+
+.rail-wrap {
+  display: none;
+}
+
+/* ── Apple-Wallet GPU Stage ──
+   Zero layout thrash during animation: every card has a fixed full-stage height
+   and moves exclusively via GPU translate3d() + scale() driven by a 120fps spring! */
+.wallet-stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  perspective: 1200px;
+  z-index: 0;
+}
+
+main[data-open] .wallet-stage {
+  z-index: 20;
+}
+
+/* Active card morphs into an edge-to-edge full-screen sheet covering dates + sibling cards */
+.card.is-active {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (min-width: 520px) {
+  .card.is-active {
+    border-radius: inherit;
+  }
+}
+
+.left-pane {
+  transition: opacity 0.24s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+main[data-open] .left-pane {
+  opacity: 0;
+  transform: scale(0.96);
+  pointer-events: none;
+}
+
+main[data-open] .rail-wrap {
+  display: none !important;
+}
+
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--card-h, 100%);
+  border-radius: 28px;
+  padding: 22px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--ink);
+  background: var(--card-bg);
+  transform-origin: 50% 0%;
+  will-change: transform;
+  box-shadow:
+    0 -2px 0 rgba(255, 255, 255, 0.28) inset,
+    0 -10px 28px rgba(36, 22, 18, 0.12),
+    0 16px 36px rgba(36, 22, 18, 0.14);
+  overflow: hidden;
+  user-select: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Subtle tactile tapered folder silhouette via inner SVG sheen — keeps GPU layer rectangular & fast */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 38%);
+  pointer-events: none;
+}
+
+.card.production { --card-bg: var(--card-1); }
+.card.waste { --card-bg: var(--card-2); }
+.card.history {
+  --card-bg: var(--card-3);
+  color: #fff4df;
+  box-shadow:
+    0 -2px 0 rgba(255, 240, 220, 0.16) inset,
+    0 -12px 30px rgba(36, 22, 18, 0.18),
+    0 18px 40px rgba(36, 22, 18, 0.22);
+}
+
+.card.is-active {
+  cursor: default;
+}
+
+/* Card Header */
+.card-head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.card-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.card-head strong {
+  font: 700 19px/1.15 "Helvetica Neue", "Avenir Next", sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-sub {
+  font: 700 15.5px/1.15 "Helvetica Neue", "Avenir Next", sans-serif;
+  letter-spacing: -0.02em;
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Apple Wallet-style "Selesai / ×" pill button */
+.card-close {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(48, 35, 33, 0.13);
+  color: inherit;
+  font: 700 12.5px/1 "Helvetica Neue", "Avenir Next", sans-serif;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.84);
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease;
+}
+.history .card-close {
+  background: rgba(255, 244, 223, 0.18);
+}
+.card-close:hover {
+  background: rgba(48, 35, 33, 0.22);
+}
+.history .card-close:hover {
+  background: rgba(255, 244, 223, 0.28);
+}
+.card-close:active {
+  transform: scale(0.93) !important;
+}
+
+.card.is-active .card-close {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+.card.is-active .card-sub {
+  opacity: 0;
+  transform: translateX(8px);
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+}
+
+/* Full-screen app bar: back pill at top-left, big title sitting under it */
+.card.is-active .card-head {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  row-gap: 18px;
+}
+.card.is-active .card-meta {
+  order: -1;
+  margin-right: auto;
+}
+.card.is-active .card-head strong {
+  flex-basis: 100%;
+  font-size: 27px;
+  letter-spacing: -0.04em;
+  animation: title-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+@keyframes title-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+}
+
+/* Resting stack: no mascot, no sub-label — just one big centered title per card */
+main:not([data-open]) .figure {
+  display: none;
+}
+main:not([data-open]) .card-sub {
+  display: none;
+}
+main:not([data-open]) .card-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--vis-h, 40%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+main:not([data-open]) .card-head strong {
+  font-size: clamp(24px, 6.4vw, 32px);
+  letter-spacing: -0.04em;
+  transform: scale(var(--inv-sx, 1), var(--inv-sy, 1));
+}
+main:not([data-open]) .card-meta { display: none; }
+.card .figure { display: none !important; }
+.card.is-active .card-head {
+  transform-origin: top left;
+  transform: scale(var(--inv-sx, 1), var(--inv-sy, 1));
+}
+
+.stat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.stat-pills span {
+  padding: 6px 11px;
+  border-radius: 11px;
+  background: rgba(255, 250, 240, 0.48);
+  font: 600 12px/1.1 "Avenir Next", sans-serif;
+}
+.history .stat-pills span {
+  background: rgba(255, 244, 223, 0.14);
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+}
+
+.card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff8eb;
+  font: 700 14.5px/1 "Helvetica Neue", "Avenir Next", sans-serif;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(48, 35, 33, 0.22);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+.history .card-cta {
+  background: #fff6e6;
+  color: var(--ink);
+}
+.card-cta:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: 0 14px 28px rgba(48, 35, 33, 0.28);
+}
+.card-cta:active {
+  transform: scale(0.96);
+}
+
+/* ── Mascot Illustrations — pure GPU transform! ── */
+.figure {
+  position: absolute;
+  left: 50%;
+  top: 44px;
+  width: 268px;
+  height: auto;
+  transform: translate3d(-50%, 0, 0);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform, opacity;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.waste .figure {
+  width: 252px;
+  top: 34px;
+}
+.history .figure {
+  width: 288px;
+  top: 38px;
+}
+
+/* Hover lift in default closed stack */
+main:not([data-open]) .card:hover .figure {
+  transform: translate3d(-50%, -5px, 0) scale(1.02);
+}
+
+/* Active card: small mascot peeking softly at the bottom-right corner */
+main[data-open] .card.is-active .figure {
+  transform: translate3d(8%, var(--fig-open-y, 380px), 0) scale(calc(var(--inv-sx, 1) * 0.62), calc(var(--inv-sy, 1) * 0.62));
+}
+main[data-open] .card.production.is-active .figure {
+  transform: translate3d(10%, var(--fig-open-y, 380px), 0) scale(calc(var(--inv-sx, 1) * 0.56), calc(var(--inv-sy, 1) * 0.56));
+}
+
+/* Dismissed background cards fade & scale down cleanly behind the full-screen sheet */
+main[data-open] .card.is-tray {
+  pointer-events: none;
+}
+main[data-open] .card.is-tray .figure {
+  opacity: 0;
+  transform: translate3d(-50%, 16px, 0) scale(calc(var(--inv-sx, 1) * 0.86), calc(var(--inv-sy, 1) * 0.86));
+}
+
+/* Full-visible-region hit button when collapsed or in bottom tray */
+.card-hit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--hit-h, 220px);
+  z-index: 4;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.card.is-tray .card-hit {
+  height: 64px;
+}
+.card.is-active .card-hit {
+  display: none;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.card-hit:focus-visible {
+  outline-offset: -4px;
+  border-radius: 28px;
+}
+.history .card-hit:focus-visible,
+.history .card-close:focus-visible,
+.history .card-cta:focus-visible {
+  outline-color: #fff8eb;
+}
+
+/* ── Tablet & Desktop (≥700px) — Zero-reflow GPU Choreography ── */
+@media (min-width: 700px) {
+  body {
+    padding: clamp(12px, 2.2vh, 24px);
+    background: radial-gradient(circle at 50% 30%, #f6efe2 0%, #dfd1be 100%);
+  }
+
+  main {
+    max-width: 1280px;
+    padding: clamp(22px, 2.8vw, 36px);
+    border-radius: 34px;
+    box-shadow: 0 26px 64px rgba(48, 35, 33, 0.14), 0 0 0 1px rgba(48, 35, 33, 0.07);
+  }
+
+  .layout {
+    display: block;
+    position: relative;
+  }
+
+  /* Left half holds calendar in resting state */
+  .left-pane {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 47%;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .cal-panel {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(14px, 2.2vh, 24px);
+    will-change: transform, opacity;
+    transition:
+      opacity 0.32s ease,
+      transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  main[data-open] .cal-panel {
+    opacity: 0;
+    transform: translate3d(-32px, 0, 0) scale(0.95);
+    pointer-events: none;
+  }
+
+  .greet {
+    margin: 0;
+    font-size: clamp(24px, 2.5vw, 33px);
+  }
+
+  .days {
+    margin: 0;
+  }
+
+  .day-strip,
+  .jump-today:not(.rail-jump) {
+    display: none !important;
+  }
+
+  .cal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+  .cal-title {
+    font: 700 19px/1.15 "Helvetica Neue", "Avenir Next", sans-serif;
+    letter-spacing: -0.03em;
+  }
+  .cal-sub {
+    font: 500 13px/1 "Avenir Next", sans-serif;
+    color: var(--muted);
+  }
+
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .weekdays span {
+    text-align: center;
+    font: 600 11px/1 "Avenir Next", sans-serif;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-auto-rows: minmax(44px, 1fr);
+    gap: 6px;
+    height: min(52dvh, 390px);
+  }
+
+  .day-grid .date-btn {
+    width: 100%;
+    height: 100%;
+    max-height: 68px;
+    border-radius: 14px;
+    padding: 4px 2px;
+  }
+  .day-grid .date-btn:not(.today) small {
+    display: none;
+  }
+  .day-grid .date-btn.today {
+    border-radius: 999px;
+    padding: 4px;
+  }
+  .day-grid .date-btn.today b {
+    font-size: 12px;
+  }
+  .day-grid .date-btn.today small {
+    font-size: 10.5px;
+  }
+  .day-grid .blank {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Vertical mobile-style date rail on far left — pure GPU slide + fade in */
+  .rail-wrap {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 88px;
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0);
+    pointer-events: none;
+    will-change: transform, opacity;
+    transition:
+      opacity 0.36s ease,
+      transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  main[data-open] .rail-wrap {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+    transition-delay: 0.06s;
+  }
+
+  .rail {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: calc(50% - 36px) 4px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    scroll-snap-type: y proximity;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  }
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rail .date-btn {
+    flex: 0 0 68px;
+    width: 68px;
+    border-radius: 18px;
+    padding: 6px 4px;
+    scroll-snap-align: center;
+  }
+  .rail .date-btn.today {
+    flex: 0 0 84px;
+    width: 78px;
+    border-radius: 999px;
+    padding: 8px 6px;
+  }
+
+  /* Wallet stage fills the right 50% at rest, and glides via GPU translate3d() to expand across the full space next to the 88px rail! */
+  .wallet-stage {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 108px;
+    right: 0;
+    pointer-events: none;
+  }
+
+  /* Counter-scale handled globally on X & Y */
+  .figure {
+    transform: translate3d(-50%, 0, 0) scale(var(--inv-sx, 1), var(--inv-sy, 1));
+  }
+  main:not([data-open]) .card:hover .figure {
+    transform: translate3d(-50%, -5px, 0) scale(calc(var(--inv-sx, 1) * 1.02), calc(var(--inv-sy, 1) * 1.02));
+  }
+
+  .wallet-stage .card {
+    pointer-events: auto;
+    padding: 24px 28px 26px;
+  }
+
+  .card-summary {
+    max-width: 430px;
+  }
+  .card-head strong {
+    font-size: 21px;
+  }
+  .card-desc {
+    font-size: 15.5px;
+  }
+
+  main[data-open] .card.is-active .figure {
+    transform: translate3d(96%, var(--fig-open-y, 300px), 0) scale(calc(var(--inv-sx, 1) * 0.72), calc(var(--inv-sy, 1) * 0.72));
+  }
+  main[data-open] .card.production.is-active .figure {
+    transform: translate3d(96%, var(--fig-open-y, 300px), 0) scale(calc(var(--inv-sx, 1) * 0.66), calc(var(--inv-sy, 1) * 0.66));
+  }
+}
+
+@media (max-width: 699px) {
+  .cal-head,
+  .weekdays,
+  .day-grid {
+    display: none;
+  }
+  .card {
+    border-radius: 28px 28px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+/* Card surfaces resize independently of their typography. */
+.card {
+  right:auto;
+  padding:0;
+  border-radius:28px;
+  box-shadow:0 -2px 0 #ffffff25, 0 -8px 24px #30232114;
+}
+.card::before { display:none; }
+.card.history { box-shadow:0 -2px 0 #ffffff20, 0 -8px 24px #30232118; }
+.wallet-stage .card { padding:0; }
+.card .figure,.card .card-sub { display:none!important; }
+main:not([data-open]) .card-head {
+  inset:0 0 auto;
+  width:100%;
+  height:var(--vis-h);
+  padding:0 20px;
+  transform:none;
+  text-align:center;
+}
+main:not([data-open]) .card-head strong {
+  transform:none;
+  font-size:clamp(26px,3.2vw,40px);
+  font-weight:700;
+  line-height:1.1;
+  letter-spacing:-.045em;
+}
+.card.is-active .card-head {
+  position:absolute;
+  inset:0 0 auto;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:24px;
+  padding:clamp(24px,4vw,56px);
+  padding-top:max(24px,env(safe-area-inset-top));
+  transform:none;
+}
+.card.is-active .card-meta { order:-1; margin:0; }
+.card.is-active .card-head strong {
+  flex-basis:auto;
+  font-size:clamp(36px,5vw,64px);
+  line-height:1.03;
+  letter-spacing:-.055em;
+  animation:none;
+}
+.card-close {
+  min-height:44px;
+  background:transparent;
+  padding:0;
+  border-radius:8px;
+  font-size:15px;
+}
+.history .card-close { background:transparent; }
+.card.is-active { border-radius:0; }
+</style>
+</head>
+<body>
+<main id="appMain">
+  <div class="layout" id="layout">
+    <section class="left-pane" aria-label="Pilih tanggal laporan">
+      <div class="cal-panel" id="calPanel">
+        <h1 class="greet" id="greet">Selamat Pagi, Tim TP6</h1>
+        <div class="days" id="days" role="group" aria-label="Pilih tanggal laporan"></div>
+      </div>
+      <div class="rail-wrap" id="railWrap" aria-hidden="true">
+        <div class="rail" id="rail" role="group" aria-label="Pilih tanggal laporan"></div>
+      </div>
+    </section>
+
+    <section class="wallet-stage" id="stage" aria-label="Menu pencatatan outlet">
+      <!-- Card 1: Produksi -->
+      <article class="card production" data-card="produksi">
+        <button type="button" class="card-hit" aria-label="Buka Catat produksi" aria-expanded="false"></button>
+        <div class="card-head">
+          <strong>Catat produksi</strong>
+          <div class="card-meta">
+            <span class="card-sub">Setiap shift</span>
+            <button type="button" class="card-close" aria-label="Selesai dan tutup kartu">
+              <span>← Kembali</span>
+            </button>
+          </div>
+        </div>
+
+
+        <svg class="figure" viewBox="0 0 280 162" aria-hidden="true">
+          <g fill="#fdf5dc" font-family="'Helvetica Neue', 'Avenir Next', sans-serif" font-weight="800">
+            <text x="38" y="54" font-size="27" transform="rotate(-10 46 44)">Z</text>
+            <text x="56" y="72" font-size="18" transform="rotate(-8 62 66)">z</text>
+            <text x="68" y="86" font-size="13" transform="rotate(-6 72 82)">z</text>
+          </g>
+          <circle cx="144" cy="108" r="82" fill="#fbf0cf"/>
+          <path d="M 118 89 Q 127 100 136 89" fill="none" stroke="#302321" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M 152 90 Q 161 101 170 90" fill="none" stroke="#302321" stroke-width="2.4" stroke-linecap="round"/>
+          <ellipse cx="143" cy="102" rx="3.4" ry="2.1" transform="rotate(8 143 102)" fill="#302321"/>
+          <path d="M 76 101 Q 78 126 88 139" fill="none" stroke="#302321" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M 212 103 Q 210 128 200 140" fill="none" stroke="#302321" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </article>
+
+      <!-- Card 2: Waste -->
+      <article class="card waste" data-card="waste">
+        <button type="button" class="card-hit" aria-label="Buka Catat waste" aria-expanded="false"></button>
+        <div class="card-head">
+          <strong>Catat waste</strong>
+          <div class="card-meta">
+            <span class="card-sub">Sisa bahan</span>
+            <button type="button" class="card-close" aria-label="Selesai dan tutup kartu">
+              <span>← Kembali</span>
+            </button>
+          </div>
+        </div>
+
+
+        <svg class="figure" viewBox="0 0 268 158" aria-hidden="true">
+          <path d="M 96 122 Q 80 128 73 138" fill="none" stroke="#302321" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M 122 26 C 80 52, 71 100, 86 142 L 170 142 L 122 26 Z" fill="#c44735"/>
+          <circle cx="123" cy="76" r="2.7" fill="#302321"/>
+          <circle cx="136" cy="73" r="2.7" fill="#302321"/>
+          <path d="M 127 83 Q 132 89 137 82" fill="none" stroke="#302321" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M 155 112 Q 172 124 186 124" fill="none" stroke="#302321" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="190" cy="124" r="6.8" fill="#302321"/>
+        </svg>
+      </article>
+
+      <!-- Card 3: Riwayat -->
+      <article class="card history" data-card="history">
+        <button type="button" class="card-hit" aria-label="Buka Riwayat outlet" aria-expanded="false"></button>
+        <div class="card-head">
+          <strong>Riwayat outlet</strong>
+          <div class="card-meta">
+            <span class="card-sub">Log harian</span>
+            <button type="button" class="card-close" aria-label="Selesai dan tutup kartu">
+              <span>← Kembali</span>
+            </button>
+          </div>
+        </div>
+
+
+        <svg class="figure" viewBox="0 0 316 238" aria-hidden="true">
+          <path d="M 86 138 Q 66 140 53 125" fill="none" stroke="#1f1413" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="50" cy="122" r="6.2" fill="#1f1413"/>
+          <path d="M 230 138 Q 250 140 263 125" fill="none" stroke="#1f1413" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="266" cy="122" r="6.2" fill="#1f1413"/>
+          <path d="M 114 48 H 202 L 240 124 L 198 206 H 118 L 76 124 Z" fill="#efc87e"/>
+          <path d="M 131 86 Q 140 97 149 86" fill="none" stroke="#302321" stroke-width="2.3" stroke-linecap="round"/>
+          <path d="M 167 86 Q 176 97 185 86" fill="none" stroke="#302321" stroke-width="2.3" stroke-linecap="round"/>
+          <path d="M 153 95 Q 158 101 163 95" fill="none" stroke="#302321" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M 122 205 L 114 222 Q 112 227 120 227 L 156 218" fill="none" stroke="#1f1413" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 194 205 L 202 222 Q 204 227 196 227 L 160 218" fill="none" stroke="#1f1413" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="136" cy="216" rx="13" ry="5.5" transform="rotate(-12 136 216)" fill="#1f1413"/>
+          <ellipse cx="180" cy="216" rx="13" ry="5.5" transform="rotate(12 180 216)" fill="#1f1413"/>
+        </svg>
+      </article>
+    </section>
+  </div>
+</main>
+
+<script>
+const now = new Date();
+const hour = now.getHours();
+const mainEl = document.getElementById("appMain");
+const layoutEl = document.getElementById("layout");
+const calPanel = document.getElementById("calPanel");
+const daysEl = document.getElementById("days");
+const railWrap = document.getElementById("railWrap");
+const railEl = document.getElementById("rail");
+const stageEl = document.getElementById("stage");
+const code = localStorage.getItem("gc_outlet") || "TP6";
+
+const DAY_SHORT = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const MONTH_LONG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+const iso = d => [
+  d.getFullYear(),
+  String(d.getMonth() + 1).padStart(2, "0"),
+  String(d.getDate()).padStart(2, "0")
+].join("-");
+
+const greetWord = hour < 11 ? "Selamat Pagi" : hour < 15 ? "Selamat Siang" : hour < 18 ? "Selamat Sore" : "Selamat Malam";
+document.getElementById("greet").textContent = `${greetWord}, Tim ${code}`;
+
+const defaultReport = new Date(now);
+if (hour < 18) defaultReport.setDate(defaultReport.getDate() - 1);
+const todayIso = iso(now);
+let pickedDate = iso(defaultReport);
+
+/* ── Date Builders & Centering ── */
+function centerHoriz(container, btn, smooth) {
+  if (!container || !btn) return;
+  const cRect = container.getBoundingClientRect();
+  const bRect = btn.getBoundingClientRect();
+  if (!cRect.width) return;
+  const delta = (bRect.left + bRect.width / 2) - (cRect.left + cRect.width / 2);
+  container.scrollTo({ left: container.scrollLeft + delta, behavior: smooth ? "smooth" : "instant" });
+}
+
+function centerVert(container, btn, smooth) {
+  if (!container || !btn) return;
+  const cRect = container.getBoundingClientRect();
+  const bRect = btn.getBoundingClientRect();
+  if (!cRect.height) return;
+  const delta = (bRect.top + bRect.height / 2) - (cRect.top + cRect.height / 2);
+  container.scrollTo({ top: container.scrollTop + delta, behavior: smooth ? "smooth" : "instant" });
+}
+
+function makeDayBtn(d) {
+  const dIso = iso(d);
+  const isToday = dIso === todayIso;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "date-btn" + (isToday ? " today" : "");
+  btn.dataset.date = dIso;
+  btn.setAttribute("aria-label", (isToday ? "Hari ini, " : "") + d.toLocaleDateString("id-ID", { dateStyle: "full" }));
+  btn.innerHTML = isToday
+    ? `<b>Today</b><small>${d.getDate()} ${MONTH_SHORT[d.getMonth()]}</small>`
+    : `<b>${d.getDate()}</b><small>${DAY_SHORT[d.getDay()]}</small>`;
+  btn.addEventListener("click", () => selectDate(dIso, true));
+  return btn;
+}
+
+function buildAllDateViews() {
+  daysEl.innerHTML = "";
+  railEl.innerHTML = "";
+
+  const strip = document.createElement("div");
+  strip.className = "day-strip";
+  for (let offset = -12; offset <= 12; offset++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() + offset);
+    strip.appendChild(makeDayBtn(d));
+  }
+  daysEl.appendChild(strip);
+
+  const todayInStrip = strip.querySelector(".today");
+  const jump = document.createElement("button");
+  jump.type = "button";
+  jump.className = "jump-today";
+  jump.hidden = true;
+  jump.setAttribute("aria-label", "Kembali ke hari ini");
+  daysEl.appendChild(jump);
+
+  function updateJump() {
+    if (window.matchMedia("(min-width: 700px)").matches) {
+      jump.hidden = true;
+      return;
+    }
+    const bounds = strip.getBoundingClientRect();
+    const pill = todayInStrip.getBoundingClientRect();
+    const side = pill.right <= bounds.left + 4 ? "left" : pill.left >= bounds.right - 4 ? "right" : "";
+    if (side === (jump.dataset.side || "")) return;
+    jump.dataset.side = side;
+    jump.hidden = !side;
+    jump.textContent = side === "left" ? "← Today" : "Today →";
+  }
+  strip.addEventListener("scroll", updateJump, { passive: true });
+  jump.addEventListener("click", () => {
+    selectDate(todayIso, !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  });
+
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const head = document.createElement("div");
+  head.className = "cal-head";
+  head.innerHTML = `<span class="cal-title">${MONTH_LONG[m]} ${y}</span><span class="cal-sub">Pilih tanggal laporan</span>`;
+
+  const weekdays = document.createElement("div");
+  weekdays.className = "weekdays";
+  weekdays.setAttribute("aria-hidden", "true");
+  DAY_SHORT.forEach(w => {
+    const s = document.createElement("span");
+    s.textContent = w;
+    weekdays.appendChild(s);
+  });
+
+  const grid = document.createElement("div");
+  grid.className = "day-grid";
+  const leading = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+  for (let i = 0; i < leading; i++) {
+    const blank = document.createElement("div");
+    blank.className = "blank";
+    blank.setAttribute("aria-hidden", "true");
+    grid.appendChild(blank);
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    grid.appendChild(makeDayBtn(new Date(y, m, day)));
+  }
+
+  daysEl.append(head, weekdays, grid);
+
+  for (let offset = -12; offset <= 12; offset++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() + offset);
+    railEl.appendChild(makeDayBtn(d));
+  }
+
+  const todayInRail = railEl.querySelector(".today");
+  let railJump = railWrap.querySelector(".rail-jump");
+  if (!railJump) {
+    railJump = document.createElement("button");
+    railJump.type = "button";
+    railJump.className = "jump-today rail-jump";
+    railJump.hidden = true;
+    railJump.style.left = "50%";
+    railJump.style.right = "auto";
+    railJump.addEventListener("click", () => {
+      selectDate(todayIso, !matchMedia("(prefers-reduced-motion: reduce)").matches);
+    });
+    railWrap.appendChild(railJump);
+  }
+
+  function updateRailJump() {
+    if (!openKey || !window.matchMedia("(min-width: 700px)").matches) {
+      railJump.hidden = true;
+      return;
+    }
+    const bounds = railEl.getBoundingClientRect();
+    const pill = todayInRail.getBoundingClientRect();
+    const dir = pill.bottom <= bounds.top + 8 ? "up" : pill.top >= bounds.bottom - 8 ? "down" : "";
+    railJump.hidden = !dir;
+    if (dir) {
+      railJump.style.top = dir === "up" ? "8px" : "auto";
+      railJump.style.bottom = dir === "down" ? "8px" : "auto";
+      railJump.style.transform = "translateX(-50%)";
+      railJump.textContent = dir === "up" ? "↑ Today" : "↓ Today";
+    }
+  }
+  railEl.addEventListener("scroll", updateRailJump, { passive: true });
+  requestAnimationFrame(updateJump);
+}
+
+function formatDateChip(dateStr) {
+  const d = new Date(dateStr + "T12:00:00");
+  const label = `${DAY_SHORT[d.getDay()]}, ${d.getDate()} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+  return dateStr === todayIso ? `Today • ${label}` : `Tanggal • ${label}`;
+}
+
+function selectDate(dateStr, smooth = true) {
+  pickedDate = dateStr;
+  document.querySelectorAll(".date-btn[data-date]").forEach(btn => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.date === dateStr));
+  });
+
+  const strip = daysEl.querySelector(".day-strip");
+  centerHoriz(strip, strip?.querySelector(`[data-date="${dateStr}"]`), smooth);
+  centerVert(railEl, railEl.querySelector(`[data-date="${dateStr}"]`), smooth);
+
+  const chipText = formatDateChip(dateStr);
+  document.querySelectorAll("[data-date-chip]").forEach(el => {
+    el.textContent = chipText;
+  });
+
+  const targetDate = dateStr > todayIso ? todayIso : dateStr;
+  document.querySelectorAll("[data-view]").forEach(a => {
+    a.href = `index.html?view=${a.dataset.view}&date=${targetDate}`;
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   APPLE WALLET SPRING PHYSICS ENGINE (60/120fps Pure GPU Transforms)
+   - Critically damped harmonic oscillator (stiffness 260, damping 28)
+   - Fully interruptible mid-flight: velocity carries seamlessly on rapid taps!
+   - When a card opens, it glides to Y=0 at full stage width, while the other
+     two cards tuck into a layered Apple Wallet pass tray at the bottom.
+   ══════════════════════════════════════════════════════════════════════ */
+const cards = Array.from(document.querySelectorAll(".card[data-card]"));
+let openKey = null;
+let animId = 0;
+let lastTs = 0;
+
+// Per-card physical state: x, y, scaleX, scaleY + velocities
+const springs = cards.map((el, idx) => ({
+  el,
+  key: el.dataset.card,
+  idx,
+  x: 0, vx: 0, tx: 0,
+  y: 0, vy: 0, ty: 0,
+  sx: 1, vsx: 0, tsx: 1,
+  sy: 1, vsy: 0, tsy: 1,
+  z: idx + 1
+}));
+
+function computeTargets(snap = false) {
+  const isWide = window.matchMedia("(min-width: 700px)").matches;
+  const mainRect = mainEl.getBoundingClientRect();
+  const stageRect = stageEl.getBoundingClientRect();
+  const layoutRect = layoutEl.getBoundingClientRect();
+  const H = stageRect.height || 600;
+  const W = stageRect.width || 360;
+
+  // Set fixed GPU layer dimensions once per resize so animation never triggers layout
+  stageEl.style.setProperty("--card-h", `${Math.round(H)}px`);
+  stageEl.dataset.baseWidth = W;
+  stageEl.dataset.baseHeight = H;
+  stageEl.style.setProperty("--main-w", `${Math.round(mainRect.width)}px`);
+  stageEl.style.setProperty("--main-h", `${Math.round(mainRect.height)}px`);
+  stageEl.style.setProperty("--body-pad-b", `28px`);
+  const openSy = H > 0 ? mainRect.height / H : 1;
+  stageEl.style.setProperty("--fig-open-y", `${Math.round((mainRect.height - 178) / openSy)}px`);
+
+  let restOffsetX = 0;
+  let restScaleX = 1;
+  if (isWide && W > 0) {
+    const rightHalfW = layoutRect.width * 0.5;
+    const rightHalfLeft = layoutRect.width - rightHalfW;
+    const stageLeft = stageRect.left - layoutRect.left;
+    restOffsetX = (rightHalfLeft - stageLeft) + (rightHalfW - W) * 0.5;
+    restScaleX = rightHalfW / W;
+  }
+
+  const restY = [0, Math.round(H * 0.305), Math.round(H * 0.61)];
+  stageEl.style.setProperty("--hit-h", `${Math.round(H * 0.31)}px`);
+
+  if (!openKey) {
+    springs.forEach((s, i) => {
+      // Title centers only inside the VISIBLE slice of the card (the rest is covered by the next card)
+      const visH = i < springs.length - 1 ? restY[i + 1] - restY[i] : H - restY[i];
+      s.el.style.setProperty("--vis-h", `${Math.round(visH)}px`);
+      s.tx = restOffsetX;
+      s.ty = restY[i];
+      s.tsx = restScaleX;
+      s.tsy = 1;
+      s.z = i + 1;
+    });
+  } else {
+    // True edge-to-edge full-screen morph inside <main>:
+    // Transform-origin is (50%, 0%), so we align center-X with main's center,
+    // top-Y with main's top, and scale X & Y to 100% of mainRect!
+    const targetScaleX = W > 0 ? mainRect.width / W : 1;
+    const targetScaleY = H > 0 ? mainRect.height / H : 1;
+    const mainCenterRel = (mainRect.left - stageRect.left) + mainRect.width * 0.5;
+    const targetX = mainCenterRel - W * 0.5;
+    const targetY = mainRect.top - stageRect.top;
+
+    const otherCards = springs.filter(s => s.key !== openKey);
+    springs.forEach(s => {
+      if (s.key === openKey) {
+        s.tx = targetX;
+        s.ty = targetY;
+        s.tsx = targetScaleX;
+        s.tsy = targetScaleY;
+        s.z = 30;
+      } else {
+        const tIdx = otherCards.indexOf(s);
+        s.tx = restOffsetX;
+        s.ty = Math.round(H * 0.72 + tIdx * 34);
+        s.tsx = restScaleX * 0.92;
+        s.tsy = 0.94;
+        s.z = 1 + tIdx;
+      }
+    });
+  }
+
+  if (snap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    springs.forEach(s => {
+      s.x = s.tx; s.vx = 0;
+      s.y = s.ty; s.vy = 0;
+      s.sx = s.tsx; s.vsx = 0;
+      s.sy = s.tsy; s.vsy = 0;
+    });
+    renderFrames();
+  } else {
+    startSpringLoop();
+  }
+}
+
+function renderFrames() {
+  for (const s of springs) {
+    const invSx = s.sx > 0.05 ? 1 / s.sx : 1;
+    const invSy = s.sy > 0.05 ? 1 / s.sy : 1;
+    s.el.style.zIndex = String(s.z);
+    s.el.style.setProperty("--sx-val", s.sx.toFixed(4));
+    s.el.style.setProperty("--sy-val", s.sy.toFixed(4));
+    s.el.style.setProperty("--inv-sx", invSx.toFixed(4));
+    s.el.style.setProperty("--inv-sy", invSy.toFixed(4));
+    const baseWidth = Number(stageEl.dataset.baseWidth);
+    const baseHeight = Number(stageEl.dataset.baseHeight);
+    s.el.style.width = `${baseWidth * s.sx}px`;
+    s.el.style.height = `${baseHeight * s.sy}px`;
+    s.el.style.transform = `translate3d(${s.x + baseWidth * (1 - s.sx) / 2}px, ${s.y}px, 0)`;
+  }
+}
+
+function stepSpring(pos, vel, target, dt) {
+  // Critically-damped Apple-like spring (stiffness=270, damping=30)
+  const k = 270;
+  const c = 30;
+  const force = -k * (pos - target) - c * vel;
+  const nextVel = vel + force * dt;
+  const nextPos = pos + nextVel * dt;
+  return [nextPos, nextVel];
+}
+
+function tick(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  let moving = false;
+  for (const s of springs) {
+    [s.x, s.vx] = stepSpring(s.x, s.vx, s.tx, dt);
+    [s.y, s.vy] = stepSpring(s.y, s.vy, s.ty, dt);
+    [s.sx, s.vsx] = stepSpring(s.sx, s.vsx, s.tsx, dt);
+    [s.sy, s.vsy] = stepSpring(s.sy, s.vsy, s.tsy, dt);
+
+    const err =
+      Math.abs(s.x - s.tx) + Math.abs(s.y - s.ty) +
+      Math.abs(s.sx - s.tsx) * 400 + Math.abs(s.sy - s.tsy) * 400 +
+      Math.abs(s.vx) * 0.05 + Math.abs(s.vy) * 0.05;
+
+    if (err > 0.12) {
+      moving = true;
+    } else {
+      s.x = s.tx; s.vx = 0;
+      s.y = s.ty; s.vy = 0;
+      s.sx = s.tsx; s.vsx = 0;
+      s.sy = s.tsy; s.vsy = 0;
+    }
+  }
+
+  renderFrames();
+
+  if (moving) {
+    animId = requestAnimationFrame(tick);
+  } else {
+    animId = 0;
+    lastTs = 0;
+  }
+}
+
+function startSpringLoop() {
+  if (!animId) {
+    lastTs = 0;
+    animId = requestAnimationFrame(tick);
+  }
+}
+
+function setOpenCard(nextKey, snap = false) {
+  openKey = nextKey;
+  if (openKey) {
+    mainEl.dataset.open = openKey;
+  } else {
+    delete mainEl.dataset.open;
+  }
+
+  const isWideOpen = Boolean(openKey) && window.matchMedia("(min-width: 700px)").matches;
+  calPanel.inert = isWideOpen;
+  railWrap.inert = !isWideOpen;
+  railWrap.setAttribute("aria-hidden", String(!isWideOpen));
+
+  cards.forEach(card => {
+    const isActive = card.dataset.card === openKey;
+    const isTray = Boolean(openKey) && !isActive;
+    card.classList.toggle("is-active", isActive);
+    card.classList.toggle("is-tray", isTray);
+    card.querySelector(".card-hit").setAttribute("aria-expanded", String(isActive));
+  });
+
+  if (openKey) {
+    const activeInRail = railEl.querySelector(`[data-date="${pickedDate}"]`);
+    requestAnimationFrame(() => centerVert(railEl, activeInRail, false));
+  }
+
+  computeTargets(snap);
+}
+
+// Interactions: tap collapsed or bottom-tray card to spring-swap; tap Selesai or swipe down on active card to close
+cards.forEach(card => {
+  const key = card.dataset.card;
+  card.querySelector(".card-hit").addEventListener("click", () => setOpenCard(key));
+  card.querySelector(".card-close").addEventListener("click", e => {
+    e.stopPropagation();
+    setOpenCard(null);
+  });
+
+  // Tactile pull-down gesture on active card header (just like pulling down an Apple Wallet pass!)
+  let startY = null;
+  const head = card.querySelector(".card-head");
+  head.addEventListener("pointerdown", e => {
+    if (openKey !== key || e.target.closest(".card-close")) return;
+    startY = e.clientY;
+  });
+  window.addEventListener("pointermove", e => {
+    if (startY === null || openKey !== key) return;
+    const dy = Math.max(0, e.clientY - startY);
+    const sp = springs.find(s => s.key === key);
+    if (sp && dy > 0 && !animId) {
+      sp.y = dy * 0.42;
+      sp.sx = 1 - Math.min(0.05, dy * 0.00025);
+      renderFrames();
+    }
+  });
+  window.addEventListener("pointerup", e => {
+    if (startY === null || openKey !== key) return;
+    const dy = e.clientY - startY;
+    startY = null;
+    if (dy > 55) setOpenCard(null);
+    else computeTargets(false);
+  });
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && openKey) {
+    const prev = openKey;
+    setOpenCard(null);
+    document.querySelector(`.card[data-card="${prev}"] .card-hit`)?.focus();
+  }
+});
+
+buildAllDateViews();
+selectDate(pickedDate, false);
+setOpenCard(null, true);
+
+window.addEventListener("resize", () => {
+  const isWideOpen = Boolean(openKey) && window.matchMedia("(min-width: 700px)").matches;
+  calPanel.inert = isWideOpen;
+  railWrap.inert = !isWideOpen;
+  railWrap.setAttribute("aria-hidden", String(!isWideOpen));
+
+  const strip = daysEl.querySelector(".day-strip");
+  centerHoriz(strip, strip?.querySelector(`[data-date="${pickedDate}"]`), false);
+  centerVert(railEl, railEl.querySelector(`[data-date="${pickedDate}"]`), false);
+  computeTargets(true);
+});
+</script>
+</body>
+</html>
