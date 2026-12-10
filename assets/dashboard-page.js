@@ -175,7 +175,8 @@ for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
   const value=iso(d),button=document.createElement("button");
   button.dataset.date=value;
   button.className=value===today?"today":"";
-  button.innerHTML=value===today?`<b>Today</b><small>${d.toLocaleDateString("en-US",{day:"numeric",month:"short"})}</small>`:`<b>${d.getDate()}</b><small>${d.toLocaleDateString("en-US",{weekday:"short"})}</small>`;
+  button.innerHTML=`<span class="date-month">${d.toLocaleDateString("en-US",{month:"short"}).toUpperCase()}</span><b class="date-day">${d.getDate()}</b><span class="date-weekday">${d.toLocaleDateString("en-US",{weekday:"short"})}</span>`;
+  if(value===today)button.setAttribute("aria-current","date");
   button.setAttribute("aria-label",d.toLocaleDateString("en-US",{dateStyle:"full"}));
   button.onclick=()=>selectDate(value);
   dates.appendChild(button);

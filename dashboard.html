@@ -41,9 +41,11 @@ body{margin:0;background:#d9ebe4;font-family:"Helvetica Neue","Avenir Next",Aria
 .date-window{position:relative;margin:0 -20px}
 .dates{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 50% 10px;scroll-snap-type:x proximity;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
 .dates button{flex:0 0 60px;height:70px;border:0;border-radius:17px;background:#ece6dc;color:#6f6259;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;scroll-snap-align:center;font-family:inherit}
-.dates b{font-size:18px}.dates small{font-size:12px}
+.dates button{gap:2px}
+.dates .date-month{font-size:10px;opacity:.6;font-weight:600;letter-spacing:.5px;line-height:1.1}
+.dates .date-day{font-size:18px;font-weight:700;line-height:1.1}
+.dates .date-weekday{font-size:11px;opacity:.8;line-height:1.1}
 .dates .today{flex-basis:96px;border-radius:999px;background:#ebc77f;color:#302321}
-.dates .today b{font-size:14px}
 .dates [aria-pressed=true]{background:#302321;color:#fff8eb}
 .dates .today[aria-pressed=true]{background:#a62a23;color:#fff8eb}
 .jump{position:absolute;top:20px;right:8px;border:2px solid #d9ebe4;border-radius:99px;padding:10px 12px;background:#302321;color:white;cursor:pointer;font-weight:600;transition:opacity .18s ease,transform .18s cubic-bezier(.22,1,.36,1)}
