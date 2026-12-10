@@ -125,9 +125,10 @@ dialog.setAttribute("aria-labelledby","pad-title");
 document.body.appendChild(dialog);
 let activeSku, digits = "", editIndex = null, pendingOversize = false;
 function dialogClose(d){
-  if(matchMedia("(prefers-reduced-motion:reduce)").matches){d.close();return}
+  const done=()=>{d.classList.remove("closing");d.close();if(d===dialog||d===deleteDialog)restoreSearch()};
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches){d.close();if(d===dialog||d===deleteDialog)restoreSearch();return}
   d.classList.add("closing");
-  d.addEventListener("animationend",()=>{d.classList.remove("closing");d.close()},{once:true});
+  d.addEventListener("animationend",done,{once:true});
 }
 dialog.addEventListener("cancel",e=>{e.preventDefault();dialogClose(dialog)});
 for (const key of ["1","2","3","4","5","6","7","8","9",",","0","⌫"]) {
@@ -138,6 +139,7 @@ for (const key of ["1","2","3","4","5","6","7","8","9",",","0","⌫"]) {
   dialog.querySelector(".keypad").appendChild(button);
 }
 function openPad(s,index = null) {
+  hideSearch();
   activeSku = s; editIndex = index;
   pendingOversize = false;
   digits = index === null ? "" : String(ledger[s.id].entries[index].qty);
@@ -211,6 +213,7 @@ document.body.appendChild(deleteDialog);
 deleteDialog.addEventListener("cancel",e=>{e.preventDefault();dialogClose(deleteDialog)});
 let pendingDelete = null;
 function openDelete(s,index) {
+  hideSearch();
   pendingDelete = {s,index};
   const entry = ledger[s.id], item = entry.entries[index];
   deleteDialog.querySelector("h3").textContent = s.name;
@@ -247,7 +250,57 @@ deleteDialog.querySelector(".confirm-delete").onclick=()=>{
   toggle.click();toggle.focus();
 };
 deleteDialog.addEventListener("click",e=>e.stopPropagation());
+
+// --- Floating quick search ---
+const searchBar = document.createElement("div");
+searchBar.className = "sku-search";
+searchBar.innerHTML = `<svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input type="search" inputmode="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Quick search SKU... (e.g. Oolong)" aria-label="Quick search SKU"><button type="button" class="search-clear" aria-label="Clear search" hidden>×</button>`;
+document.body.appendChild(searchBar);
+const searchInput = searchBar.querySelector("input");
+const searchClear = searchBar.querySelector(".search-clear");
+const searchEmpty = document.createElement("li");
+searchEmpty.className = "search-empty";
+searchEmpty.hidden = true;
+searchEmpty.textContent = "No matching SKU found";
+list.parentElement.appendChild(searchEmpty);
+function applySearch(){
+  const q = searchInput.value.trim().toLowerCase();
+  let visible = 0;
+  const rows = list.querySelectorAll(".result");
+  rows.forEach((row,i)=>{
+    const show = !q || skus[i].name.toLowerCase().includes(q) || String(skus[i].id).includes(q);
+    row.hidden = !show;
+    if (show) visible++;
+  });
+  searchEmpty.hidden = visible !== 0;
+  searchClear.hidden = !q;
+}
+function hideSearch(){
+  searchInput.blur();
+  searchBar.classList.add("hidden");
+}
+function restoreSearch(){
+  searchInput.value = "";
+  applySearch();
+  searchBar.classList.remove("hidden");
+}
+searchInput.addEventListener("input", applySearch);
+searchInput.addEventListener("keydown", e => { if(e.key === "Escape"){ e.preventDefault(); searchInput.value=""; applySearch(); searchInput.blur(); } });
+searchClear.onclick = () => { searchInput.value=""; applySearch(); searchInput.focus(); };
+function pinSearch(){
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const keyboardInset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+  searchBar.style.bottom = `calc(${Math.max(24, keyboardInset + 12)}px + env(safe-area-inset-bottom,0px))`;
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener("resize", pinSearch);
+  visualViewport.addEventListener("scroll", pinSearch);
+}
+pinSearch();
+
 render();
+applySearch();
 
 // --- n8n Backend Sync (via assets/n8n-client.js, same-origin /webhook proxy) ---
 const n8nType = mode === "production" ? "produksi" : "waste";
