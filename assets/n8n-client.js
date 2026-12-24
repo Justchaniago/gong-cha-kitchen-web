@@ -53,6 +53,7 @@ async function n8nPost(path, body) {
   if (!res.ok) {
     const error = new Error(data.error || `n8n ${res.status}`);
     error.conflict = res.status === 409 || res.status === 400;
+    error.auth = res.status === 401;
     throw error;
   }
   if (data.ok !== true) throw new Error("Sync not acknowledged");
@@ -127,7 +128,7 @@ async function flushQueue(immediate=false) {
         if (failed) {
           failed.attempts = (failed.attempts || 0) + 1;
           failed.retryAt = Date.now() + Math.min(120000, 2000 * 2 ** Math.min(failed.attempts, 6));
-          failed.lastError = error.message;
+          failed.lastError = error.auth ? "auth" : error.message;
           failed.blocked = !!error.conflict;
           outboxSave(latest);
           window.dispatchEvent(new CustomEvent("gc-outbox", {detail:outboxSize()}));
@@ -206,4 +207,4 @@ function serverLedgerEntry(data,type,sku) {
 
 window.addEventListener("online", () => outboxFlush());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) outboxFlush(); });
-setInterval(() => { if (outboxSize()) outboxFlush(); }, 30000);
+setInterval(() => { if (outboxSize()) outboxFlush(); }, 10000);

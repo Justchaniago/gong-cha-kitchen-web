@@ -1,4 +1,4 @@
-// Outlet session: login trades a server-verified PIN for a 24-hour session token.
+// Outlet session: login trades a server-verified PIN for a persistent token until logout.
 const SESSION_KEY = "gc-session-v1";
 
 function gcSession() {
