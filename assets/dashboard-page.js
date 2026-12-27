@@ -160,9 +160,11 @@ async function refreshFromServer(){
 document.querySelector(".refresh").onclick=refreshFromServer;
 function updatePendingCloudButton(){
   const btn=document.querySelector(".pending-cloud");
+  const tile=document.querySelector("#server-status");
   if(!btn)return;
   const count=typeof outboxSize==="function"?outboxSize():0;
   btn.hidden=count<=0;
+  if(tile)tile.dataset.hasPending=String(count>0);
   if(count>0)btn.querySelector("span").textContent=`Pending Cloud (${count})`;
 }
 async function pushAllPendingCloud(){
@@ -202,7 +204,8 @@ async function pushAllPendingCloud(){
 }
 const pendingCloudBtn=document.querySelector(".pending-cloud");
 if(pendingCloudBtn){
-  pendingCloudBtn.onclick=pushAllPendingCloud;
+  pendingCloudBtn.onclick=e=>{e.stopPropagation();pushAllPendingCloud();};
+  pendingCloudBtn.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")e.stopPropagation();};
   window.addEventListener("gc-outbox",updatePendingCloudButton);
   window.addEventListener("storage",e=>{if(e.key==="gc-outbox-v1")updatePendingCloudButton();});
   updatePendingCloudButton();
@@ -305,7 +308,7 @@ async function checkServerStatus(){
     if(mergeServerState(data))refresh();
     tile.dataset.state='live';
     document.querySelector('#status-label').textContent='Live Server';
-    document.querySelector('#status-detail').textContent='Connected'+(outboxSize()?` · ${outboxStatus()} · Tap to review`:'');
+    document.querySelector('#status-detail').textContent=outboxSize()?`Live Server · Tap to review`:'Connected';
   }catch(err){
     if(err?.auth){
       if(!outboxSize()){
@@ -380,7 +383,9 @@ syncTile.addEventListener("keydown",event=>{
   if(event.key==="Enter"||event.key===" "){event.preventDefault();syncTile.click()}
 });
 window.addEventListener("gc-outbox",()=>{
-  document.querySelector("#status-detail").textContent=outboxSize()?`${outboxStatus()} · Tap to review`:"Connected";
+  updatePendingCloudButton();
+  const isLive=document.querySelector("#server-status")?.dataset.state==="live";
+  document.querySelector("#status-detail").textContent=outboxSize()?(isLive?"Live Server · Tap to review":`Offline · ${outboxStatus()}`):(isLive?"Connected":"Offline · saved locally");
   if(!outboxSize())checkServerStatus();
 });
 window.addEventListener("online",checkServerStatus);

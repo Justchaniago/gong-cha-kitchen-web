@@ -60,12 +60,12 @@ label{font-size:12px;font-weight:600;margin:0 0 9px}
 .dots i{width:12px;height:12px;border-color:#b5c3b0;background:#f0f3ed;transition:background .15s}
 .dots .filled{background:#415b48;border-color:#415b48}
 .pad{gap:10px}
-.pad button{min-height:58px;border:1px solid #ffffff80;background:#ecede5;border-radius:17px;font:500 23px/1 "Helvetica Neue",Arial,sans-serif;transition:background .15s,transform .15s}
-.pad button:nth-child(3n+2){background:#e5ede2}
-.pad button:nth-child(3n){background:#e8e6ef}
-.pad .action{font-size:12px;font-weight:600;color:#65715f;background:#f4f5ef}
-.pad button:hover{background:#dce6d6}
-.pad button:active{transform:scale(.95);background:#cadac3}
+.pad button{min-height:58px;border:1px solid #dde6da;box-shadow:inset 0 1px 0 #ffffffc0;background:#edf1ea;color:#2b332b;border-radius:17px;font:500 23px/1 "Helvetica Neue",Arial,sans-serif;transition:background .14s,transform .12s,border-color .14s}
+.pad .action{font-size:12px;font-weight:600;color:#5f6b5a;background:#f5f6f1;border-color:#e3e7dd}
+.pad button:hover{background:#e1eadc}
+.pad .action:hover{background:#ebeee6}
+.pad button:active{transform:scale(.95);background:#cfe0c9}
+button:focus:not(:focus-visible){outline:none}
 .enter{min-height:54px;margin-top:22px;border-radius:999px;background:#344a39;font-size:14px;padding:16px 20px}
 .enter:hover{background:#263b2a}
 .enter span{font-size:20px}
@@ -121,6 +121,19 @@ button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
 .desk{padding-top:40px}
 @media(max-height:790px){.desk{padding-top:32px}}
 @media(max-height:700px){.desk{padding-top:26px}}
+@media(max-height:665px){
+  .poster .brand{margin:0 0 10px}
+  .brand .app-logo{width:50px;height:50px;border-radius:13px}
+  .login-title{font-size:25px;margin-bottom:8px}
+  .desk{padding:16px 18px 10px}
+  .desk p:first-of-type{margin:3px 0 8px;font-size:12px}
+  .trigger{min-height:44px;padding:8px 10px}
+  .pinhead{margin:10px 0 6px}
+  .pad{gap:5px}
+  .pad button{height:40px;min-height:40px;font-size:20px}
+  .login-feedback{height:24px;margin-top:4px}
+  .enter{height:44px;min-height:44px;margin-top:4px}
+}
 </style>
 <main>
   <header class="poster">
@@ -196,8 +209,12 @@ function render(){
   $('.dots').setAttribute('aria-label',pin.length+' of 4 digits entered');
 }
 function press(key){
+  if(authenticating)return;
   if(key==='Clear')pin='';else if(key==='Del')pin=pin.slice(0,-1);else if(pin.length<4)pin+=key;
   err.textContent='';render();
+  if(pin.length===4&&key!=='Clear'&&key!=='Del'){
+    setTimeout(()=>{if(pin.length===4&&!authenticating)form.requestSubmit()},95);
+  }
 }
 for(const key of [...'123456789','Clear','0','Del']){
   const b=document.createElement('button');b.type='button';b.textContent=key;
