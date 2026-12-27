@@ -36,6 +36,13 @@ let syncGeneration = 0;
 window.addEventListener("gc-outbox",()=>{syncGeneration++});
 window.addEventListener("storage",event=>{if(event.key===OUTBOX_KEY)syncGeneration++});
 
+async function n8nReadJson(res) {
+  const text = await res.text();
+  if (!text) return {};
+  try { return JSON.parse(text); }
+  catch { return {}; }
+}
+
 // Accepts a complete POST payload (no key — injected by the proxy).
 // Resolves Promise<boolean> — true when saved on the server.
 async function n8nPost(path, body) {
@@ -49,7 +56,7 @@ async function n8nPost(path, body) {
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${session}` },
     body: JSON.stringify(payload)
   });
-  const data = await res.json();
+  const data = await n8nReadJson(res);
   if (!res.ok) {
     const error = new Error(data.error || `n8n ${res.status}`);
     error.conflict = res.status === 409 || res.status === 400;
@@ -98,14 +105,20 @@ async function flushQueue(immediate=false) {
   outboxFlushing = true;
   try {
     while (true) {
+      const nowTs = Date.now();
       const queue = outboxLoad();
-      const index = queue.findIndex(item => item.body.outlet === sess.outlet && !item.blocked &&
-        !queue.some(other => other.blocked && other.body.outlet === item.body.outlet &&
-          other.body.date === item.body.date && other.body.type === item.body.type &&
-          other.body.items.some(a => item.body.items.some(b => a.name === b.name))));
+      const sameTarget = (other, item) =>
+        other.body.outlet === item.body.outlet &&
+        other.body.date === item.body.date &&
+        other.body.type === item.body.type &&
+        other.body.items.some(a => item.body.items.some(b => a.name === b.name));
+      const index = queue.findIndex((item, idx) =>
+        item.body.outlet === sess.outlet &&
+        !item.blocked &&
+        (immediate || (item.retryAt || 0) <= nowTs) &&
+        !queue.some((other, oIdx) => sameTarget(other, item) && (other.blocked || (oIdx < idx && !immediate && (other.retryAt || 0) > nowTs))));
       if (index < 0) break;
       const item = queue[index];
-      if (!immediate && (item.retryAt || 0) > Date.now()) break;
       if (!item.id) {
         await outboxTransaction(()=>{
           const latest=outboxLoad();
@@ -148,13 +161,21 @@ async function flushQueue(immediate=false) {
 
 async function n8nGetState(outlet, date) {
   const session = gcSession();
-  if (!gcSessionValid(session) || session.outlet !== outlet) throw new Error("Login required");
+  if (!gcSessionValid(session) || session.outlet !== outlet) {
+    const err = new Error("Login required");
+    err.auth = true;
+    throw err;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
   const res = await fetch(`${N8N_API}/prod-waste-state?outlet=${encodeURIComponent(outlet)}&date=${encodeURIComponent(date)}`, { cache: "no-store", signal: controller.signal, headers:{"Authorization":`Bearer ${session.token}`} });
-  if (!res.ok) throw new Error(res.status===401?"Sign in again":`n8n ${res.status}`);
-  const data = await res.json();
+  if (!res.ok) {
+    const err = new Error(res.status===401?"Sign in again":`n8n ${res.status}`);
+    err.auth = res.status === 401;
+    throw err;
+  }
+  const data = await n8nReadJson(res);
   if (!data.totals || !data.entries) throw new Error("Invalid server state");
   return data;
   } finally { clearTimeout(timer); }
@@ -179,13 +200,24 @@ async function reviewPendingSync() {
   outboxLoad();
   if(outboxReadError){alert("Pending data could not be read. Do not clear app storage; contact support to recover it.");return}
   const session=gcSession();
-  if(!gcSessionValid(session)){alert("Sign in again to sync pending entries.");return}
+  if(!gcSessionValid(session)){
+    alert("Sign in again to sync pending entries.");
+    location.replace("login-studio.html");
+    return;
+  }
+  if(outboxLoad().some(q=>q.body.outlet===session.outlet && q.lastError==="auth")){
+    gcClearSession(true);
+    alert("Session expired on server. Please sign in again to sync pending entries.");
+    location.replace("login-studio.html");
+    return;
+  }
   for(const item of outboxLoad().filter(q=>q.body.outlet===session.outlet && q.blocked)){
     const state=await n8nGetState(session.outlet,item.body.date);
     const change=item.body.items[0];
     const total=Number(state.totals[item.body.type]?.[change.name]||0);
     if(confirm(`${change.name} · ${item.body.date}\nServer total: ${total}\nPending ${item.body.entryAction || item.body.operation}: ${change.qty}\n\nDiscard this pending change and keep the server data? Cancel keeps it for review.`)){
-      await outboxTransaction(()=>outboxSave(outboxLoad().filter(q=>q.id!==item.id)));
+      const dropEntryId=item.body.entryAction==="create"?item.body.entryId:null;
+      await outboxTransaction(()=>outboxSave(outboxLoad().filter(q=>q.id!==item.id && (!dropEntryId || q.body.entryId!==dropEntryId))));
     }
   }
   window.dispatchEvent(new CustomEvent("gc-outbox",{detail:outboxSize()}));
@@ -194,7 +226,18 @@ async function reviewPendingSync() {
     queue.forEach(item=>{if(item.body.outlet===session.outlet && !item.blocked)item.retryAt=0});
     outboxSave(queue);
   });
-  await outboxFlush();
+  await outboxFlush(true);
+  const remaining=outboxLoad().filter(q=>q.body.outlet===session.outlet && !q.blocked);
+  if(remaining.some(q=>q.lastError==="auth")){
+    gcClearSession(true);
+    alert("Session expired on server. Please sign in again to sync pending entries.");
+    location.replace("login-studio.html");
+    return;
+  }
+  if(remaining.length){
+    const reasons=[...new Set(remaining.map(q=>q.lastError||"retrying"))].slice(0,2).join(" / ");
+    alert(`${remaining.length} entries still pending (${reasons}). Tap Pending Cloud or try again shortly.`);
+  }
 }
 
 function serverLedgerEntry(data,type,sku) {

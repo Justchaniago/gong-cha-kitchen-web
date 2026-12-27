@@ -160,6 +160,7 @@ button:focus-visible{outline:2px solid #415b48;outline-offset:3px}
   </form></section>
 </main>
 <script src="assets/session.js"></script>
+<script>if(typeof gcSessionValid==="function"&&gcSessionValid(gcSession()))location.replace("dashboard.html")</script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
 <script>
 const $=s=>document.querySelector(s);

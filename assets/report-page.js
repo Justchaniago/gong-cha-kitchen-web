@@ -17,8 +17,8 @@ backBtn.addEventListener("click",e=>{
 window.addEventListener("pageshow",()=>document.body.classList.remove("leaving"));
 const skus = skuCatalogue;
 const mode = document.body.dataset.report;
-const session = gcSessionValid(gcSession()) ? gcSession() : null;
-const outletCode = session?.outlet || localStorage.getItem("gc_outlet") || "TP6";
+const session = gcRequireSession();
+const outletCode = session.outlet;
 const storageKey = `gc-report-v1:${outletCode}:${mode}:${dateKey}`;
 let ledger;
 try { ledger = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { ledger = {}; }
@@ -77,22 +77,26 @@ function render() {
         const time = document.createElement("time");
         time.dateTime = item.timestamp;
         time.textContent = new Date(item.timestamp).toLocaleString("en-US",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"});
-        if(item.legacy)time.textContent="Earlier total";
-        const actions = document.createElement("div");
-        actions.className = "entry-actions";
-        const edit = document.createElement("button");
-        edit.type = "button";
-        edit.setAttribute("aria-label",`Edit entry ${format(item.qty)} ${unit(s)}`);
-        edit.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>`;
-        edit.onclick = () => openPad(s,index);
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "delete-entry";
-        remove.setAttribute("aria-label",`Delete entry ${format(item.qty)} ${unit(s)}`);
-        remove.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M9 11l6 6m0-6-6 6"/></svg>`;
-        remove.onclick = () => openDelete(s,index);
-        actions.append(edit,remove);
-        li.append(quantity,time,actions);
+        if (item.legacy) {
+          time.textContent = "Earlier total";
+          li.append(quantity, time);
+        } else {
+          const actions = document.createElement("div");
+          actions.className = "entry-actions";
+          const edit = document.createElement("button");
+          edit.type = "button";
+          edit.setAttribute("aria-label",`Edit entry ${format(item.qty)} ${unit(s)}`);
+          edit.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>`;
+          edit.onclick = () => openPad(s,index);
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "delete-entry";
+          remove.setAttribute("aria-label",`Delete entry ${format(item.qty)} ${unit(s)}`);
+          remove.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M9 11l6 6m0-6-6 6"/></svg>`;
+          remove.onclick = () => openDelete(s,index);
+          actions.append(edit,remove);
+          li.append(quantity,time,actions);
+        }
         entries.appendChild(li);
       });
       inner.appendChild(entries);
@@ -362,7 +366,12 @@ async function hydrateFromN8n() {
       render();
       applySearch();
     }
-  } catch (_) {} finally { hydrating=false; }
+  } catch (err) {
+    if (err?.auth && !outboxSize()) {
+      gcClearSession(true);
+      location.replace("login-studio.html");
+    }
+  } finally { hydrating=false; }
 }
 hydrateFromN8n();
 setInterval(() => { if (!document.hidden) hydrateFromN8n(); }, 15000);

@@ -1,6 +1,6 @@
-const outlet = localStorage.getItem("gc_outlet") || "TP6";
-const outletName = localStorage.getItem("gc_outlet_name") || outlet;
-const session = gcSessionValid(gcSession()) ? gcSession() : null;
+const session = gcRequireSession();
+const outlet = session.outlet;
+const outletName = session.outletName || localStorage.getItem("gc_outlet_name") || outlet;
 const logoutDialog = document.querySelector(".logout-dialog");
 document.querySelector(".logout").onclick = () => logoutDialog.showModal();
 function logoutClose(){
@@ -11,6 +11,7 @@ function logoutClose(){
 logoutDialog.addEventListener("cancel",e=>{e.preventDefault();logoutClose()});
 document.querySelector(".cancel-logout").onclick = () => logoutClose();
 document.querySelector(".confirm-logout").onclick = () => {
+  gcLogout();
   logoutClose();
   document.body.classList.add("leaving");setTimeout(()=>location.replace("login-studio.html"),matchMedia("(prefers-reduced-motion:reduce)").matches?0:220);
 };
@@ -80,6 +81,12 @@ async function pushAllPendingCloud(){
     await outboxFlush(true);
     await checkServerStatus();
     const left=outboxLoad().filter(i=>i.body.outlet===sess.outlet);
+    if(left.some(i=>i.lastError==="auth")){
+      gcClearSession(true);
+      alert("Session expired on server. Please sign in again to push pending entries.");
+      location.replace("login-studio.html");
+      return;
+    }
     if(!left.length) alert("All pending entries synced to cloud!");
     else {
       const reasons=[...new Set(left.map(i=>i.lastError||"pending").filter(Boolean))].slice(0,2).join(" / ");
@@ -199,10 +206,21 @@ async function checkServerStatus(){
     tile.dataset.state='live';
     document.querySelector('#status-label').textContent='Live Server';
     document.querySelector('#status-detail').textContent='Connected'+(outboxSize()?` · ${outboxStatus()} · Tap to review`:'');
-  }catch{
-    tile.dataset.state='offline';
-    document.querySelector('#status-label').textContent='Local Mode';
-    document.querySelector('#status-detail').textContent='Offline · saved locally'+(outboxSize()?` · ${outboxStatus()}`:'');
+  }catch(err){
+    if(err?.auth){
+      if(!outboxSize()){
+        gcClearSession(true);
+        location.replace("login-studio.html");
+        return;
+      }
+      tile.dataset.state='offline';
+      document.querySelector('#status-label').textContent='Sign In Required';
+      document.querySelector('#status-detail').textContent=`Session expired · Tap to sign in (${outboxSize()} pending)`;
+    }else{
+      tile.dataset.state='offline';
+      document.querySelector('#status-label').textContent='Local Mode';
+      document.querySelector('#status-detail').textContent='Offline · saved locally'+(outboxSize()?` · ${outboxStatus()}`:'');
+    }
   }finally{
     checking=false;
     if(requestDate!==picked)checkServerStatus();
