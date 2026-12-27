@@ -6,9 +6,54 @@ const N8N_API = (location.hostname === "kitchen.gongcha-id.app")
   ? "/webhook"
   : "https://kitchen.gongcha-id.app/webhook";
 const OUTBOX_KEY = "gc-outbox-v1";
+// Auto-expire all pending local entries created before 2026-12-27 15:33:10 WIB.
+const OUTBOX_CUTOFF_MS = 1798360390366;
+const OUTBOX_CUTOFF_KEY = "gc-outbox-cutoff-v1";
 let outboxReadError = false;
 
+function clearCachedReportViews() {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("gc-report-v1:")) keys.push(k);
+    }
+    keys.forEach(k => localStorage.removeItem(k));
+  } catch {}
+}
+
+function purgePreCutoffOutbox() {
+  try {
+    const alreadyApplied = localStorage.getItem(OUTBOX_CUTOFF_KEY) === String(OUTBOX_CUTOFF_MS);
+    const raw = localStorage.getItem(OUTBOX_KEY);
+    if (raw) {
+      let parsed = null;
+      try { parsed = JSON.parse(raw); } catch {}
+      if (!Array.isArray(parsed)) {
+        if (!alreadyApplied) {
+          localStorage.setItem(OUTBOX_KEY, "[]");
+          clearCachedReportViews();
+        }
+      } else {
+        const fresh = parsed.filter(item => Number(item?.ts) >= OUTBOX_CUTOFF_MS);
+        if (fresh.length !== parsed.length) {
+          localStorage.setItem(OUTBOX_KEY, JSON.stringify(fresh));
+          clearCachedReportViews();
+        } else if (!alreadyApplied && parsed.length === 0) {
+          // Ensure stale optimistic report views from older sessions refresh cleanly from server
+          clearCachedReportViews();
+        }
+      }
+    } else if (!alreadyApplied) {
+      clearCachedReportViews();
+    }
+    if (!alreadyApplied) localStorage.setItem(OUTBOX_CUTOFF_KEY, String(OUTBOX_CUTOFF_MS));
+  } catch {}
+}
+purgePreCutoffOutbox();
+
 function outboxLoad() {
+  purgePreCutoffOutbox();
   try {
     const queue=JSON.parse(localStorage.getItem(OUTBOX_KEY)) || [];
     if(!Array.isArray(queue) || queue.some(item=>!item.body || !Array.isArray(item.body.items)))
@@ -249,5 +294,19 @@ function serverLedgerEntry(data,type,sku) {
 }
 
 window.addEventListener("online", () => outboxFlush());
-document.addEventListener("visibilitychange", () => { if (!document.hidden) outboxFlush(); });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    outboxFlush();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {});
+  }
+});
 setInterval(() => { if (outboxSize()) outboxFlush(); }, 10000);
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {});
+  let swReloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (swReloading || document.querySelector("dialog[open]")) return;
+    swReloading = true;
+    location.reload();
+  });
+}
