@@ -1,6 +1,6 @@
 // Gong Cha Kitchen — service worker
 // Cache-first for same-origin assets, network-only for /webhook/ (API is never cached).
-const CACHE = "gc-kitchen-batch-sync-v20";
+const CACHE = "gc-kitchen-batch-sync-v21";
 const PRECACHE = [
   "./",
   "./index.html",

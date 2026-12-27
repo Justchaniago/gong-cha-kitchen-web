@@ -226,6 +226,28 @@ async function n8nGetState(outlet, date) {
   } finally { clearTimeout(timer); }
 }
 
+async function n8nGetSheet(outlet, date, forceRefresh=false) {
+  const session = gcSession();
+  if (!gcSessionValid(session) || session.outlet !== outlet) {
+    const err = new Error("Login required");
+    err.auth = true;
+    throw err;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  try {
+    const url = `${N8N_API}/prod-waste-sheet?outlet=${encodeURIComponent(outlet)}&date=${encodeURIComponent(date)}${forceRefresh?"&refresh=1":""}`;
+    const res = await fetch(url, { cache: "no-store", signal: controller.signal, headers: { "Authorization": `Bearer ${session.token}` } });
+    const data = await n8nReadJson(res);
+    if (!res.ok || !data.ok || !data.sheetId) {
+      const err = new Error(res.status===401 ? "Sign in again" : (data.message || data.error || `Sheet error (${res.status})`));
+      err.auth = res.status === 401;
+      throw err;
+    }
+    return data;
+  } finally { clearTimeout(timer); }
+}
+
 function skuPending(outlet, date, type, name) {
   return outboxLoad().some(q => q.body.outlet === outlet && q.body.date === date &&
     q.body.type === type && q.body.items.some(item => item.name === name));

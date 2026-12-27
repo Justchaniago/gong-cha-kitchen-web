@@ -29,6 +29,95 @@ function rankingClose(){
 }
 rankingDialog.addEventListener("cancel",e=>{e.preventDefault();rankingClose()});
 rankingDialog.querySelector(".ranking-close").onclick = rankingClose;
+
+const sheetDialog = document.querySelector(".sheet-dialog");
+const sheetTrigger = document.getElementById("open-sheet-viewfinder");
+if (sheetDialog && sheetTrigger) {
+  const frame = sheetDialog.querySelector(".sheet-frame");
+  const loading = sheetDialog.querySelector(".sheet-loading");
+  const loadingText = document.getElementById("sheet-loading-text");
+  const errBox = sheetDialog.querySelector(".sheet-error");
+  const errText = document.getElementById("sheet-error-text");
+  const sub = document.getElementById("sheet-dialog-sub");
+  const openLink = sheetDialog.querySelector(".sheet-open-link");
+  const fallbackLink = sheetDialog.querySelector(".sheet-fallback-link");
+  let currentSheet = null;
+  let viewMode = "day";
+  let loadSeq = 0;
+
+  function applySheetFrame(bustCache = false) {
+    if (!currentSheet) return;
+    errBox.hidden = true;
+    loading.hidden = false;
+    loadingText.textContent = `Loading ${currentSheet.outlet} · Tab ${currentSheet.tabName}…`;
+    let src = viewMode === "book" ? currentSheet.bookEmbedUrl : currentSheet.dayEmbedUrl;
+    if (bustCache) {
+      const hashIdx = src.indexOf("#");
+      const hash = hashIdx >= 0 ? src.slice(hashIdx) : "";
+      const base = hashIdx >= 0 ? src.slice(0, hashIdx) : src;
+      src = `${base}${base.includes("?") ? "&" : "?"}_t=${Date.now()}${hash}`;
+    }
+    frame.src = src;
+  }
+
+  frame.addEventListener("load", () => {
+    if (frame.src && frame.src !== "about:blank") loading.hidden = true;
+  });
+
+  async function loadSheetViewfinder(forceRefresh = false) {
+    const seq = ++loadSeq;
+    errBox.hidden = true;
+    loading.hidden = false;
+    loadingText.textContent = outboxSize() ? "Syncing pending entries & opening Google Sheet…" : "Opening live Google Sheet…";
+    sub.textContent = `${outlet} · ${picked}`;
+    try {
+      if (outboxSize()) await outboxFlush(true).catch(() => {});
+      const info = await n8nGetSheet(outlet, picked, forceRefresh);
+      if (seq !== loadSeq || !sheetDialog.open) return;
+      currentSheet = info;
+      sub.textContent = `${info.outlet} · Tab "${info.tabName}"`;
+      openLink.href = info.openUrl;
+      fallbackLink.href = info.openUrl;
+      fallbackLink.hidden = false;
+      applySheetFrame(forceRefresh);
+    } catch (err) {
+      if (seq !== loadSeq) return;
+      if (err?.auth) {
+        gcClearSession(true);
+        location.replace("login-studio.html");
+        return;
+      }
+      loading.hidden = true;
+      errText.textContent = err?.message || "Could not load Google Sheet right now.";
+      errBox.hidden = false;
+    }
+  }
+
+  function sheetClose() {
+    const finish = () => {
+      sheetDialog.classList.remove("closing");
+      sheetDialog.close();
+      frame.src = "about:blank";
+    };
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) { finish(); return; }
+    sheetDialog.classList.add("closing");
+    sheetDialog.addEventListener("animationend", finish, { once: true });
+  }
+
+  sheetTrigger.onclick = () => {
+    sheetDialog.showModal();
+    loadSheetViewfinder(false);
+  };
+  sheetDialog.addEventListener("cancel", e => { e.preventDefault(); sheetClose(); });
+  sheetDialog.querySelector(".sheet-close").onclick = sheetClose;
+  sheetDialog.querySelector(".sheet-reload").onclick = () => loadSheetViewfinder(true);
+  sheetDialog.querySelector(".sheet-retry").onclick = () => loadSheetViewfinder(true);
+  sheetDialog.querySelectorAll("[data-sheet-mode]").forEach(btn => btn.onclick = () => {
+    viewMode = btn.dataset.sheetMode;
+    sheetDialog.querySelectorAll("[data-sheet-mode]").forEach(b => b.setAttribute("aria-selected", String(b === btn)));
+    applySheetFrame(false);
+  });
+}
 function mergeServerState(data, requestDate=picked){
   let merged=false;
   for(const mode of ["production","waste"]){

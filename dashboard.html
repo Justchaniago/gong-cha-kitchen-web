@@ -145,10 +145,39 @@ h1{margin:clamp(10px,1.8dvh,18px) 0 clamp(12px,2.2dvh,24px);font-size:clamp(30px
 .recap-cat{display:inline-block;padding:2px 7px;border-radius:99px;background:#30372f0d;color:#4a5447;font-weight:600;font-size:9.5px}
 .recap-val{font:700 13px/1.1 "Helvetica Neue",Arial,sans-serif;color:#214a32;white-space:nowrap;text-align:right}
 .recap-empty{grid-column:1/-1;margin:auto 0;padding:18px 8px;text-align:center;font-size:12px;color:#687262}
-button.ranking{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;min-height:clamp(52px,7.4dvh,72px)}
-button.ranking strong{font-size:15px;font-weight:600;letter-spacing:-.025em}
-button.ranking>span{font-size:11px;color:#596050;white-space:nowrap}
-button.ranking:active{transform:scale(.98)}
+button.ranking,button.sheet-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;min-height:clamp(52px,7.4dvh,72px)}
+button.ranking{grid-column:auto}
+button.sheet-trigger{background:#dceadf;color:#233b2b}
+button.sheet-trigger:hover{filter:brightness(.97)}
+button.ranking strong,button.sheet-trigger strong{font-size:clamp(13px,3.6vw,15px);font-weight:600;letter-spacing:-.025em;line-height:1.2}
+button.ranking>span,button.sheet-trigger>span:last-child{font-size:11px;color:#596050;white-space:nowrap}
+button.ranking:active,button.sheet-trigger:active{transform:scale(.98)}
+.sheet-trigger-label{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.sheet-trigger-label svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:#2f573b;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sheet-dialog{width:min(1040px,calc(100vw - 12px));height:calc(100dvh - max(16px,env(safe-area-inset-top,0px)) - max(12px,env(safe-area-inset-bottom,0px)));max-width:none;max-height:none;margin:auto;border:1px solid #ffffff90;border-radius:26px;background:#faf9f3;color:#30372f;padding:0;box-shadow:0 24px 80px #1b2b2045;overflow:hidden;animation:popIn .2s cubic-bezier(.22,1,.36,1) both}
+.sheet-dialog:not([open]){display:none}
+.sheet-dialog[open]{display:flex;flex-direction:column}
+.sheet-dialog::backdrop{background:#1d292878}
+.sheet-dialog.closing{animation:popOut .16s ease both}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #30372f14;background:#f3f4ec;flex-wrap:wrap}
+.sheet-title-wrap{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sheet-title-wrap h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em;color:#253529}
+.sheet-title-wrap p{margin:0;font-size:11px;color:#626d5e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-controls{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sheet-mode{display:inline-grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:99px;background:#30372f12;gap:2px}
+.sheet-mode button{border:0;border-radius:99px;padding:6px 10px;font:600 11px/1 "Helvetica Neue",Arial,sans-serif;color:#556052;background:transparent;cursor:pointer}
+.sheet-mode button[aria-selected="true"]{background:#fff;color:#213a29;box-shadow:0 1px 2px #00000014}
+.sheet-icon-btn,.sheet-open-link{height:34px;border-radius:99px;border:1px solid #30372f1a;background:#fff;color:#294030;font:600 11px/1 "Helvetica Neue",Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 11px;cursor:pointer;text-decoration:none}
+.sheet-icon-btn{width:34px;padding:0;font-size:16px}
+.sheet-open-link{background:#243a2b;border-color:#243a2b;color:#dff3e4}
+.sheet-icon-btn:active,.sheet-open-link:active{transform:scale(.96)}
+.sheet-stage{position:relative;flex:1;min-height:0;background:#fff}
+.sheet-frame{width:100%;height:100%;border:0;display:block;background:#fff}
+.sheet-loading,.sheet-error{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#faf9f3;color:#4f5a4d;font-size:13px}
+.sheet-loading[hidden],.sheet-error[hidden]{display:none}
+.sheet-spinner{width:26px;height:26px;border-radius:50%;border:2.5px solid #30372f20;border-top-color:#2f573b;animation:spinOnce .75s linear infinite}
+.sheet-error-actions{display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sheet-error button{height:38px;padding:0 16px;border-radius:99px;border:0;background:#2f4a38;color:#fff;font:600 12px/1 "Helvetica Neue",Arial,sans-serif;cursor:pointer}
 .ranking-dialog{width:min(420px,calc(100% - 32px));max-height:90dvh;border:1px solid #ffffff90;border-radius:28px;background:#faf9f3;color:#30372f;padding:0;box-shadow:0 24px 80px #24382930;animation:popIn .2s cubic-bezier(.22,1,.36,1) both}
 .ranking-dialog[open]{display:flex;flex-direction:column}
 .ranking-dialog::backdrop{background:#1d292870}
@@ -213,7 +242,8 @@ button.ranking:active{transform:scale(.98)}
   </div>
   <div class="recap-list" id="recap-list" aria-live="polite"></div>
 </section>
-<button type="button" class="tile ranking waste" data-ranking="both" aria-haspopup="dialog"><strong>Top 3 Production and Waste</strong><span>Open</span></button>
+<button type="button" class="tile ranking waste" data-ranking="both" aria-haspopup="dialog"><strong>Top 3 Recap</strong><span>Open</span></button>
+<button type="button" class="tile sheet-trigger" id="open-sheet-viewfinder" aria-haspopup="dialog"><span class="sheet-trigger-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg><strong>Live Sheet</strong></span><span>View</span></button>
 <section class="tile status" id="server-status" data-state="checking"><div><h2>Server Status</h2><p id="status-detail">Connecting…</p></div><div class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking</span></div></section>
 </div></div>
 </section>
@@ -226,6 +256,34 @@ button.ranking:active{transform:scale(.98)}
 <dialog class="ranking-dialog" aria-labelledby="ranking-title">
 <div class="ranking-dialog-head"><h2 id="ranking-title">Top 3</h2><button type="button" class="ranking-close" aria-label="Close details">×</button></div>
 <div class="ranking-body"><h3>Production</h3><ol id="production-top"></ol><h3>Waste</h3><ol id="waste-top"></ol></div>
+</dialog>
+<dialog class="sheet-dialog" aria-labelledby="sheet-dialog-title">
+<div class="sheet-head">
+  <div class="sheet-title-wrap">
+    <h2 id="sheet-dialog-title">Google Sheets</h2>
+    <p id="sheet-dialog-sub">Loading…</p>
+  </div>
+  <div class="sheet-controls">
+    <div class="sheet-mode" role="tablist" aria-label="Sheet view mode">
+      <button type="button" role="tab" data-sheet-mode="day" aria-selected="true">Day Tab</button>
+      <button type="button" role="tab" data-sheet-mode="book" aria-selected="false">All Tabs</button>
+    </div>
+    <button type="button" class="sheet-icon-btn sheet-reload" aria-label="Reload sheet" title="Reload">↻</button>
+    <a class="sheet-open-link" href="#" target="_blank" rel="noopener">Open ↗</a>
+    <button type="button" class="sheet-icon-btn sheet-close" aria-label="Close viewfinder" title="Close">×</button>
+  </div>
+</div>
+<div class="sheet-stage">
+  <div class="sheet-loading"><span class="sheet-spinner" aria-hidden="true"></span><span id="sheet-loading-text">Opening live Google Sheet…</span></div>
+  <div class="sheet-error" hidden>
+    <p id="sheet-error-text">Unable to load Google Sheet.</p>
+    <div class="sheet-error-actions">
+      <button type="button" class="sheet-retry">Retry</button>
+      <a class="sheet-open-link sheet-fallback-link" href="#" target="_blank" rel="noopener" hidden>Open in Google Sheets ↗</a>
+    </div>
+  </div>
+  <iframe class="sheet-frame" title="Outlet Google Sheet" referrerpolicy="no-referrer"></iframe>
+</div>
 </dialog>
 </body>
 </html>
