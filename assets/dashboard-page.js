@@ -57,6 +57,49 @@ async function refreshFromServer(){
   btn.disabled=false;refresh();
 }
 document.querySelector(".refresh").onclick=refreshFromServer;
+function updatePendingCloudButton(){
+  const btn=document.querySelector(".pending-cloud");
+  if(!btn)return;
+  const count=typeof outboxSize==="function"?outboxSize():0;
+  btn.hidden=count<=0;
+  if(count>0)btn.querySelector("span").textContent=`Pending Cloud (${count})`;
+}
+async function pushAllPendingCloud(){
+  const btn=document.querySelector(".pending-cloud");
+  if(!btn)return;
+  btn.disabled=true;
+  btn.querySelector("span").textContent="Syncing...";
+  try{
+    const sess=gcSession();
+    if(!gcSessionValid(sess)){alert("Please sign in again to push pending entries.");return;}
+    await outboxTransaction(()=>{
+      const q=outboxLoad();
+      q.forEach(item=>{if(item.body.outlet===sess.outlet && !item.blocked)item.retryAt=0;});
+      outboxSave(q);
+    });
+    await outboxFlush(true);
+    await checkServerStatus();
+    const left=outboxLoad().filter(i=>i.body.outlet===sess.outlet);
+    if(!left.length) alert("All pending entries synced to cloud!");
+    else {
+      const reasons=[...new Set(left.map(i=>i.lastError||"pending").filter(Boolean))].slice(0,2).join(" / ");
+      alert(`${left.length} pending left (${reasons}).`);
+    }
+  }catch(e){
+    alert(`Sync error: ${e.message||e}`);
+  }finally{
+    btn.disabled=false;
+    updatePendingCloudButton();
+    refresh();
+  }
+}
+const pendingCloudBtn=document.querySelector(".pending-cloud");
+if(pendingCloudBtn){
+  pendingCloudBtn.onclick=pushAllPendingCloud;
+  window.addEventListener("gc-outbox",updatePendingCloudButton);
+  window.addEventListener("storage",e=>{if(e.key==="gc-outbox-v1")updatePendingCloudButton();});
+  updatePendingCloudButton();
+}
 const now = new Date();
 const iso = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 const today = iso(now);

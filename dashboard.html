@@ -21,7 +21,11 @@ body{margin:0;background:#d9ebe4;font-family:"Helvetica Neue","Avenir Next",Aria
 .greeting .outlet-name{font:700 clamp(21px,5.6vw,28px)/1.16 Georgia,"Times New Roman",serif;letter-spacing:-.035em;color:#30372f;overflow-wrap:anywhere}
 .dashboard-top{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
 .dashboard-top>.top-actions{grid-column:2;display:inline-flex;align-items:center;gap:8px}
-.refresh,.logout{height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border-radius:9999px;border:1px solid #30372f1c;font:600 12px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .15s ease}
+.refresh,.logout,.pending-cloud{height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border-radius:9999px;border:1px solid #30372f1c;font:600 12px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .15s ease}
+.pending-cloud{background:#fef3c7;border-color:#f59e0b80;color:#92400e}
+.pending-cloud:hover{background:#fde68a}
+.pending-cloud:active{transform:scale(.96)}
+.pending-cloud[hidden]{display:none}
 .refresh{background:#213227;border-color:#2f4a38;color:#8ee0aa}
 .refresh:hover{background:#274030;border-color:#447054}
 .refresh:active{transform:scale(.96)}
@@ -187,6 +191,7 @@ button.ranking:active{transform:scale(.98)}
 <div class="dashboard-top">
 <p class="greeting"></p>
 <div class="top-actions">
+<button type="button" class="pending-cloud" hidden aria-label="Push all pending entries to cloud" title="Pending Cloud"><span>Pending Cloud</span></button>
 <button type="button" class="refresh" aria-label="Refresh server data" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span>Refresh</span></button>
 <button type="button" class="logout" aria-label="Exit outlet" title="Exit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M8 12h13"/></svg><span>Exit</span></button>
 </div>
