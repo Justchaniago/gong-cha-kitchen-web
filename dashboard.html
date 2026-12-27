@@ -34,7 +34,7 @@ body{margin:0;background:#d9ebe4;font-family:"Helvetica Neue","Avenir Next",Aria
 .logout{background:#ffffff90;border-color:#ffffff80;color:#415b48}
 .logout:hover{background:#fdf0ee;border-color:#e5a59c;color:#b8392a}
 .logout:active{transform:scale(.96)}
-.logout svg,.refresh svg{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.logout svg,.refresh svg,.pending-cloud svg{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .logout-dialog{width:min(380px,calc(100% - 32px));border:0;border-radius:28px;padding:26px;background:#faf9f3;color:#30372f;box-shadow:0 24px 80px #24382930}
 .logout-dialog::backdrop{background:#1d292858;backdrop-filter:blur(5px)}
 .logout-dialog h2{font-size:24px;margin:0 0 12px}
@@ -145,31 +145,43 @@ h1{margin:clamp(10px,1.8dvh,18px) 0 clamp(12px,2.2dvh,24px);font-size:clamp(30px
 .recap-cat{display:inline-block;padding:2px 7px;border-radius:99px;background:#30372f0d;color:#4a5447;font-weight:600;font-size:9.5px}
 .recap-val{font:700 13px/1.1 "Helvetica Neue",Arial,sans-serif;color:#214a32;white-space:nowrap;text-align:right}
 .recap-empty{grid-column:1/-1;margin:auto 0;padding:18px 8px;text-align:center;font-size:12px;color:#687262}
-button.ranking,button.sheet-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;min-height:clamp(52px,7.4dvh,72px)}
-button.ranking{grid-column:auto}
+button.ranking,button.sheet-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;font:inherit;color:#30372f;text-align:left;cursor:pointer;width:100%;min-height:clamp(54px,7.6dvh,74px);padding-inline:clamp(12px,3.2vw,16px)}
+button.ranking,button.ranking.waste{grid-column:auto;background:#efe6d5}
 button.sheet-trigger{background:#dceadf;color:#233b2b}
-button.sheet-trigger:hover{filter:brightness(.97)}
-button.ranking strong,button.sheet-trigger strong{font-size:clamp(13px,3.6vw,15px);font-weight:600;letter-spacing:-.025em;line-height:1.2}
-button.ranking>span,button.sheet-trigger>span:last-child{font-size:11px;color:#596050;white-space:nowrap}
+button.ranking:hover,button.sheet-trigger:hover{filter:brightness(.97)}
 button.ranking:active,button.sheet-trigger:active{transform:scale(.98)}
-.sheet-trigger-label{display:inline-flex;align-items:center;gap:8px;min-width:0}
-.sheet-trigger-label svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:#2f573b;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.action-tile-main{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.action-tile-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto;background:#ffffffa8}
+.action-tile-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button.ranking .action-tile-icon{color:#7c5628}
+button.sheet-trigger .action-tile-icon{color:#245435}
+.action-tile-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.action-tile-copy strong{font-size:clamp(13.5px,3.6vw,15px);font-weight:650;letter-spacing:-.025em;line-height:1.15;white-space:nowrap}
+.action-tile-copy small{font-size:10.5px;font-weight:500;color:#636d60;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.action-tile-arrow{width:16px;height:16px;flex:0 0 auto;color:#5f695c;opacity:.85;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sheet-dialog{width:min(1040px,calc(100vw - 12px));height:calc(100dvh - max(16px,env(safe-area-inset-top,0px)) - max(12px,env(safe-area-inset-bottom,0px)));max-width:none;max-height:none;margin:auto;border:1px solid #ffffff90;border-radius:26px;background:#faf9f3;color:#30372f;padding:0;box-shadow:0 24px 80px #1b2b2045;overflow:hidden;animation:popIn .2s cubic-bezier(.22,1,.36,1) both}
 .sheet-dialog:not([open]){display:none}
 .sheet-dialog[open]{display:flex;flex-direction:column}
 .sheet-dialog::backdrop{background:#1d292878}
 .sheet-dialog.closing{animation:popOut .16s ease both}
-.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #30372f14;background:#f3f4ec;flex-wrap:wrap}
+.sheet-head{display:flex;flex-direction:column;gap:10px;padding:13px 14px 11px;border-bottom:1px solid #30372f14;background:#f3f4ec}
+.sheet-head-top,.sheet-head-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.sheet-brand-icon{width:34px;height:34px;border-radius:11px;background:#dceadf;color:#244d32;display:grid;place-items:center;flex:0 0 auto}
+.sheet-brand-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .sheet-title-wrap{display:flex;flex-direction:column;gap:2px;min-width:0}
-.sheet-title-wrap h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em;color:#253529}
-.sheet-title-wrap p{margin:0;font-size:11px;color:#626d5e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sheet-controls{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-.sheet-mode{display:inline-grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:99px;background:#30372f12;gap:2px}
-.sheet-mode button{border:0;border-radius:99px;padding:6px 10px;font:600 11px/1 "Helvetica Neue",Arial,sans-serif;color:#556052;background:transparent;cursor:pointer}
+.sheet-title-wrap h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em;color:#253529;line-height:1.2}
+.sheet-title-wrap p{margin:0;font-size:11.5px;color:#626d5e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.sheet-top-btns{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.sheet-mode{display:inline-grid;grid-template-columns:1fr 1fr;padding:2.5px;border-radius:99px;background:#30372f12;gap:2px}
+.sheet-mode button{border:0;border-radius:99px;padding:6px 11px;font:600 11px/1 "Helvetica Neue",Arial,sans-serif;color:#556052;background:transparent;cursor:pointer;transition:background .16s ease,color .16s ease;white-space:nowrap}
 .sheet-mode button[aria-selected="true"]{background:#fff;color:#213a29;box-shadow:0 1px 2px #00000014}
-.sheet-icon-btn,.sheet-open-link{height:34px;border-radius:99px;border:1px solid #30372f1a;background:#fff;color:#294030;font:600 11px/1 "Helvetica Neue",Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 11px;cursor:pointer;text-decoration:none}
-.sheet-icon-btn{width:34px;padding:0;font-size:16px}
-.sheet-open-link{background:#243a2b;border-color:#243a2b;color:#dff3e4}
+.sheet-icon-btn,.sheet-open-link{height:34px;border-radius:99px;border:1px solid #30372f18;background:#fff;color:#294030;font:600 11.5px/1 "Helvetica Neue",Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .16s ease,transform .14s ease}
+.sheet-icon-btn{width:34px;padding:0}
+.sheet-icon-btn svg,.sheet-open-link svg{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round}
+.sheet-icon-btn:hover{background:#eceee4}
+.sheet-open-link{background:#243a2b;border-color:#243a2b;color:#e5f6e9}
+.sheet-open-link:hover{background:#2d4836}
 .sheet-icon-btn:active,.sheet-open-link:active{transform:scale(.96)}
 .sheet-stage{position:relative;flex:1;min-height:0;background:#fff}
 .sheet-frame{width:100%;height:100%;border:0;display:block;background:#fff}
@@ -177,7 +189,7 @@ button.ranking:active,button.sheet-trigger:active{transform:scale(.98)}
 .sheet-loading[hidden],.sheet-error[hidden]{display:none}
 .sheet-spinner{width:26px;height:26px;border-radius:50%;border:2.5px solid #30372f20;border-top-color:#2f573b;animation:spinOnce .75s linear infinite}
 .sheet-error-actions{display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.sheet-error button{height:38px;padding:0 16px;border-radius:99px;border:0;background:#2f4a38;color:#fff;font:600 12px/1 "Helvetica Neue",Arial,sans-serif;cursor:pointer}
+.sheet-error button{height:36px;padding:0 16px;border-radius:99px;border:0;background:#2f4a38;color:#fff;font:600 12px/1 "Helvetica Neue",Arial,sans-serif;cursor:pointer}
 .ranking-dialog{width:min(420px,calc(100% - 32px));max-height:90dvh;border:1px solid #ffffff90;border-radius:28px;background:#faf9f3;color:#30372f;padding:0;box-shadow:0 24px 80px #24382930;animation:popIn .2s cubic-bezier(.22,1,.36,1) both}
 .ranking-dialog[open]{display:flex;flex-direction:column}
 .ranking-dialog::backdrop{background:#1d292870}
@@ -220,7 +232,7 @@ button.ranking:active,button.sheet-trigger:active{transform:scale(.98)}
 <div class="dashboard-top">
 <p class="greeting"></p>
 <div class="top-actions">
-<button type="button" class="pending-cloud" hidden aria-label="Push all pending entries to cloud" title="Pending Cloud"><span>Pending Cloud</span></button>
+<button type="button" class="pending-cloud" hidden aria-label="Push all pending entries to cloud" title="Pending Cloud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.88-8.91A6 6 0 0 1 17.8 10.5 3.75 3.75 0 0 1 18 18H7Z"/><path d="m12 15 0-5m-2.5 2.2L12 9.8l2.5 2.4"/></svg><span>Pending Cloud</span></button>
 <button type="button" class="refresh" aria-label="Refresh server data" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span>Refresh</span></button>
 <button type="button" class="logout" aria-label="Exit outlet" title="Exit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M8 12h13"/></svg><span>Exit</span></button>
 </div>
@@ -242,8 +254,20 @@ button.ranking:active,button.sheet-trigger:active{transform:scale(.98)}
   </div>
   <div class="recap-list" id="recap-list" aria-live="polite"></div>
 </section>
-<button type="button" class="tile ranking waste" data-ranking="both" aria-haspopup="dialog"><strong>Top 3 Recap</strong><span>Open</span></button>
-<button type="button" class="tile sheet-trigger" id="open-sheet-viewfinder" aria-haspopup="dialog"><span class="sheet-trigger-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg><strong>Live Sheet</strong></span><span>View</span></button>
+<button type="button" class="tile ranking waste" data-ranking="both" aria-haspopup="dialog">
+  <span class="action-tile-main">
+    <span class="action-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="12" width="4" height="7" rx="1.1"/><rect x="10" y="5.5" width="4" height="13.5" rx="1.1"/><rect x="16" y="9" width="4" height="10" rx="1.1"/></svg></span>
+    <span class="action-tile-copy"><strong>Top 3</strong><small>Rankings</small></span>
+  </span>
+  <svg class="action-tile-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+</button>
+<button type="button" class="tile sheet-trigger" id="open-sheet-viewfinder" aria-haspopup="dialog">
+  <span class="action-tile-main">
+    <span class="action-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.8"/><path d="M4 9h16M4 14.5h16M9.5 9v11.5"/></svg></span>
+    <span class="action-tile-copy"><strong>Sheets</strong><small>Live view</small></span>
+  </span>
+  <svg class="action-tile-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+</button>
 <section class="tile status" id="server-status" data-state="checking"><div><h2>Server Status</h2><p id="status-detail">Connecting…</p></div><div class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking</span></div></section>
 </div></div>
 </section>
@@ -259,27 +283,34 @@ button.ranking:active,button.sheet-trigger:active{transform:scale(.98)}
 </dialog>
 <dialog class="sheet-dialog" aria-labelledby="sheet-dialog-title">
 <div class="sheet-head">
-  <div class="sheet-title-wrap">
-    <h2 id="sheet-dialog-title">Google Sheets</h2>
-    <p id="sheet-dialog-sub">Loading…</p>
-  </div>
-  <div class="sheet-controls">
-    <div class="sheet-mode" role="tablist" aria-label="Sheet view mode">
-      <button type="button" role="tab" data-sheet-mode="day" aria-selected="true">Day Tab</button>
-      <button type="button" role="tab" data-sheet-mode="book" aria-selected="false">All Tabs</button>
+  <div class="sheet-head-top">
+    <div class="sheet-brand">
+      <span class="sheet-brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.8"/><path d="M4 9h16M4 14.5h16M9.5 9v11.5"/></svg></span>
+      <div class="sheet-title-wrap">
+        <h2 id="sheet-dialog-title">Outlet Sheet</h2>
+        <p id="sheet-dialog-sub">Preparing preview…</p>
+      </div>
     </div>
-    <button type="button" class="sheet-icon-btn sheet-reload" aria-label="Reload sheet" title="Reload">↻</button>
-    <a class="sheet-open-link" href="#" target="_blank" rel="noopener">Open ↗</a>
-    <button type="button" class="sheet-icon-btn sheet-close" aria-label="Close viewfinder" title="Close">×</button>
+    <div class="sheet-top-btns">
+      <button type="button" class="sheet-icon-btn sheet-reload" aria-label="Refresh sheet preview" title="Refresh preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
+      <button type="button" class="sheet-icon-btn sheet-close" aria-label="Close sheet viewfinder" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+  </div>
+  <div class="sheet-head-bar">
+    <div class="sheet-mode" role="tablist" aria-label="Sheet view scope">
+      <button type="button" role="tab" data-sheet-mode="day" aria-selected="true">Daily View</button>
+      <button type="button" role="tab" data-sheet-mode="book" aria-selected="false">Monthly File</button>
+    </div>
+    <a class="sheet-open-link" href="#" target="_blank" rel="noopener"><span>Open in Sheets</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
   </div>
 </div>
 <div class="sheet-stage">
-  <div class="sheet-loading"><span class="sheet-spinner" aria-hidden="true"></span><span id="sheet-loading-text">Opening live Google Sheet…</span></div>
+  <div class="sheet-loading"><span class="sheet-spinner" aria-hidden="true"></span><span id="sheet-loading-text">Loading sheet preview…</span></div>
   <div class="sheet-error" hidden>
-    <p id="sheet-error-text">Unable to load Google Sheet.</p>
+    <p id="sheet-error-text">Couldn’t load the spreadsheet preview.</p>
     <div class="sheet-error-actions">
-      <button type="button" class="sheet-retry">Retry</button>
-      <a class="sheet-open-link sheet-fallback-link" href="#" target="_blank" rel="noopener" hidden>Open in Google Sheets ↗</a>
+      <button type="button" class="sheet-retry">Try Again</button>
+      <a class="sheet-open-link sheet-fallback-link" href="#" target="_blank" rel="noopener" hidden><span>Open in Sheets</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
     </div>
   </div>
   <iframe class="sheet-frame" title="Outlet Google Sheet" referrerpolicy="no-referrer"></iframe>

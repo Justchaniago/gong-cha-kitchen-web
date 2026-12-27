@@ -17,7 +17,7 @@ document.querySelector(".confirm-logout").onclick = () => {
 };
 const rankingDialog = document.querySelector(".ranking-dialog");
 document.querySelectorAll("[data-ranking]").forEach(btn => btn.onclick = () => {
-  document.getElementById("ranking-title").textContent = "Top 3";
+  document.getElementById("ranking-title").textContent = "Top 3 SKU";
   for (const ol of rankingDialog.querySelectorAll("ol")) ol.hidden = false;
   rankingDialog.showModal();
   rankingDialog.querySelector(".ranking-close").focus();
@@ -45,11 +45,19 @@ if (sheetDialog && sheetTrigger) {
   let viewMode = "day";
   let loadSeq = 0;
 
+  function formatSheetDate(dateStr) {
+    const dt = new Date(`${dateStr}T12:00:00`);
+    if (Number.isNaN(dt.getTime())) return dateStr;
+    return dt.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+  }
+
   function applySheetFrame(bustCache = false) {
     if (!currentSheet) return;
     errBox.hidden = true;
     loading.hidden = false;
-    loadingText.textContent = `Loading ${currentSheet.outlet} · Tab ${currentSheet.tabName}…`;
+    loadingText.textContent = viewMode === "book"
+      ? `Loading ${formatSheetDate(currentSheet.date)} workbook…`
+      : `Loading ${formatSheetDate(currentSheet.date)} sheet…`;
     let src = viewMode === "book" ? currentSheet.bookEmbedUrl : currentSheet.dayEmbedUrl;
     if (bustCache) {
       const hashIdx = src.indexOf("#");
@@ -68,14 +76,17 @@ if (sheetDialog && sheetTrigger) {
     const seq = ++loadSeq;
     errBox.hidden = true;
     loading.hidden = false;
-    loadingText.textContent = outboxSize() ? "Syncing pending entries & opening Google Sheet…" : "Opening live Google Sheet…";
-    sub.textContent = `${outlet} · ${picked}`;
+    const prettyDate = formatSheetDate(picked);
+    const storeTitle = outletName.replace(/^Gong\s+Cha\s*/i, "").trim() || outlet;
+    loadingText.textContent = outboxSize() ? "Syncing latest entries…" : `Loading ${prettyDate} sheet…`;
+    sub.textContent = `${storeTitle} · ${prettyDate}`;
     try {
       if (outboxSize()) await outboxFlush(true).catch(() => {});
       const info = await n8nGetSheet(outlet, picked, forceRefresh);
       if (seq !== loadSeq || !sheetDialog.open) return;
       currentSheet = info;
-      sub.textContent = `${info.outlet} · Tab "${info.tabName}"`;
+      const cleanName = (info.outletName || storeTitle).replace(/^Gong\s+Cha\s*/i, "").trim();
+      sub.textContent = `${cleanName} · ${prettyDate}`;
       openLink.href = info.openUrl;
       fallbackLink.href = info.openUrl;
       fallbackLink.hidden = false;
@@ -88,7 +99,7 @@ if (sheetDialog && sheetTrigger) {
         return;
       }
       loading.hidden = true;
-      errText.textContent = err?.message || "Could not load Google Sheet right now.";
+      errText.textContent = err?.message || "Couldn’t load the spreadsheet preview.";
       errBox.hidden = false;
     }
   }
